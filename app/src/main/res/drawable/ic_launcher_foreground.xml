@@ -1,11 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Ptilou le hibou, mêmes formes que MascotteFace.kt -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Placeholder : à remplacer par la mascotte Ptilou -->
-    <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M54,24c-16.57,0 -30,13.43 -30,30c0,16.57 13.43,30 30,30c16.57,0 30,-13.43 30,-30c0,-16.57 -13.43,-30 -30,-30zM44,50a6,6 0,1 1,0 0.01ZM64,50a6,6 0,1 1,0 0.01ZM40,66c4,7 22,7 26,0" />
+    <group android:translateX="54" android:translateY="53" android:scaleX="0.5" android:scaleY="0.5">
+        <path android:fillColor="#FF8A3D" android:pathData="M-46,-52L-22,-38L0,-43L23,-38L47,-53L51,7L36,45L1,60L-35,46L-51,9z" />
+        <path android:fillColor="#FFD9A8" android:pathData="M-26,26L0,14L27,27L18,48L0,55L-18,48z" />
+        <path android:fillColor="#C8571B" android:pathData="M-49,-4L-61,32L-34,40zM50,-4L61,32L34,40z" />
+        <path android:fillColor="#FFFAF0" android:pathData="M-36,-10a18,18 0,1 1,36 0a18,18 0,1 1,-36 0zM0,-10a18,18 0,1 1,36 0a18,18 0,1 1,-36 0z" />
+        <path android:fillColor="#2B2B2B" android:pathData="M-26,-8a10,10 0,1 1,20 0a10,10 0,1 1,-20 0zM6,-8a10,10 0,1 1,20 0a10,10 0,1 1,-20 0z" />
+        <path android:fillColor="#F7D873" android:pathData="M-8,5L8,5L0,21z" />
+    </group>
 </vector>

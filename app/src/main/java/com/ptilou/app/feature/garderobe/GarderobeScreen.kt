@@ -11,9 +11,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -29,6 +27,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.ptilou.app.core.ui.components.BarreSuperieure
+import com.ptilou.app.core.ui.components.BoutonPapier
+import com.ptilou.app.core.ui.components.FondPapier
 import com.ptilou.app.core.ui.components.HumeurPtilou
 import com.ptilou.app.core.ui.components.MascotteFace
 import com.ptilou.app.core.ui.components.tailleMascotteAdaptee
@@ -61,7 +61,7 @@ fun GarderobeScreen(
                 )
             },
             confirmButton = {
-                Button(onClick = {
+                BoutonPapier(onClick = {
                     if (manque <= 0) viewModel.acheter(accessoire)
                     aAcheter = null
                 }) { Text(if (manque > 0) "D'accord" else "Oui, j'achète !") }
@@ -72,7 +72,7 @@ fun GarderobeScreen(
         )
     }
 
-    Surface(modifier = Modifier.fillMaxSize()) {
+    FondPapier {
         Column(modifier = Modifier.fillMaxSize()) {
             BarreSuperieure(onRetourArriere = onRetourArriere, onRetourAccueil = onRetourAccueil, pieces = uiState.pieces)
 
@@ -99,17 +99,12 @@ fun GarderobeScreen(
 
 @Composable
 private fun CarteAccessoire(etat: EtatAccessoire, onClick: () -> Unit) {
-    Surface(
-        shape = RoundedCornerShape(16.dp),
-        shadowElevation = 2.dp,
-        color = if (etat.equipe) PtilouGreen.copy(alpha = 0.25f).compositeOver(PtilouSurface) else PtilouSurface,
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick)
+    BoutonPapier(
+        onClick = onClick,
+        couleur = if (etat.equipe) PtilouGreen else PtilouSurface,
+        graine = etat.accessoire.ordinal,
+        modifier = Modifier.fillMaxWidth()
     ) {
-        Row(
-            modifier = Modifier.padding(16.dp).fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
                 Text(etat.accessoire.emoji, fontSize = 32.sp)
                 Text(
@@ -126,6 +121,5 @@ private fun CarteAccessoire(etat: EtatAccessoire, onClick: () -> Unit) {
                 },
                 style = MaterialTheme.typography.labelLarge
             )
-        }
     }
 }

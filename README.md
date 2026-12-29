@@ -38,4 +38,5 @@ Stack : Kotlin, Jetpack Compose, Hilt, Room, DataStore, TextToSpeech natif.
 ## Licences
 
 - **Code** : [MIT](LICENSE).
+- **Polices** : [Andika](https://software.sil.org/andika/) (SIL) et [Grandstander](https://github.com/Etcetera-Type-Co/Grandstander), sous licence SIL OFL 1.1 (textes dans `licences/`).
 - **Listes de mots** des fichiers `GenerateurExerciceLecture.kt` et `GenerateurExerciceEcriture.kt` : en partie dérivées de [Lexique 3.83](http://www.lexique.org) (New, Pallier et al.), sous licence [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Ces listes dérivées restent sous CC BY-SA 4.0.

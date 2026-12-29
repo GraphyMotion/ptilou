@@ -7,7 +7,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.displayCutoutPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Modifier
@@ -97,7 +96,7 @@ fun PtilouNavGraph() {
     }
 
     // displayCutoutPadding : rien sous la caméra (téléphone, surtout couché).
-    Box(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface).displayCutoutPadding()) {
+    Box(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
     NavHost(navController = navController, startDestination = PtilouDestinations.ACCUEIL) {
         composable(PtilouDestinations.ACCUEIL) {
             AccueilScreen(

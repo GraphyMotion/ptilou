@@ -1,8 +1,10 @@
 package com.ptilou.app.feature.ecriture
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -11,12 +13,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -41,16 +41,20 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.ptilou.app.core.ui.components.BarreSuperieure
-import com.ptilou.app.core.ui.components.BoutonSuivant
+import com.ptilou.app.core.ui.components.BoutonPapier
+import com.ptilou.app.core.ui.components.FondPapier
 import com.ptilou.app.core.ui.components.ConfettiOverlay
-import com.ptilou.app.core.ui.components.JaugeSession
-import com.ptilou.app.core.ui.components.MascotteFace
-import com.ptilou.app.core.ui.components.tailleMascotteAdaptee
-import com.ptilou.app.core.ui.theme.PtilouGreen
-import com.ptilou.app.core.ui.theme.PtilouOrange
-import com.ptilou.app.core.ui.theme.PtilouRed
+import com.ptilou.app.core.ui.components.EnTeteExercice
+import com.ptilou.app.core.ui.components.FeuilleExercice
+import com.ptilou.app.core.ui.components.FormeColline
+import com.ptilou.app.core.ui.components.MessageReessai
+import com.ptilou.app.core.ui.components.PanneauResultat
+import com.ptilou.app.core.ui.theme.PtilouColline
+import com.ptilou.app.core.ui.theme.PtilouTextDark
+import com.ptilou.app.core.ui.theme.PtilouYellow
 
 @Composable
 fun EcritureExerciceScreen(
@@ -77,11 +81,39 @@ fun EcritureExerciceScreen(
     val hauteurEcran = LocalConfiguration.current.screenHeightDp
     val avecClavier = !uiState.aRepondu
 
-    LaunchedEffect(uiState.exercice, uiState.tentativesEchouees) {
+    LaunchedEffect(uiState.exercice, uiState.tentativesEchouees, hauteurEcran) {
         focusRequester.requestFocus()
     }
 
-    Surface(modifier = Modifier.fillMaxSize()) {
+    val champ: @Composable () -> Unit = {
+        SansClavierSysteme {
+            OutlinedTextField(
+                value = saisie,
+                onValueChange = { saisie = it },
+                enabled = !uiState.aRepondu,
+                singleLine = true,
+                textStyle = MaterialTheme.typography.bodyLarge.copy(fontSize = 28.sp, lineHeight = 36.sp, textAlign = TextAlign.Center),
+                // Après la réponse, son mot reste bien lisible pour comparer.
+                colors = OutlinedTextFieldDefaults.colors(disabledTextColor = PtilouTextDark, disabledBorderColor = PtilouTextDark),
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = KeyboardType.Text,
+                    capitalization = KeyboardCapitalization.None,
+                    imeAction = ImeAction.Done
+                ),
+                keyboardActions = KeyboardActions(onDone = { validerSaisie() }),
+                modifier = Modifier
+                    .width(260.dp)
+                    .focusRequester(focusRequester)
+                    .onPreviewKeyEvent { event ->
+                        val entree = event.key == Key.Enter || event.key == Key.NumPadEnter
+                        if (entree && event.type == KeyEventType.KeyUp) validerSaisie()
+                        entree
+                    }
+            )
+        }
+    }
+
+    FondPapier(colline = false) {
         Box(modifier = Modifier.fillMaxSize()) {
             Column(modifier = Modifier.fillMaxSize()) {
                 // Le clavier prend 220 dp : on retire le décoratif selon la hauteur qui reste.
@@ -93,76 +125,31 @@ fun EcritureExerciceScreen(
                         .weight(1f)
                         .fillMaxWidth()
                         .verticalScroll(rememberScrollState())
-                        .padding(horizontal = 32.dp, vertical = 8.dp),
+                        .padding(horizontal = 20.dp),
                     verticalArrangement = Arrangement.Center,
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    if (!avecClavier || hauteurEcran >= 700) {
-                        MascotteFace(humeur = uiState.humeur, taille = tailleMascotteAdaptee())
-                        JaugeSession(bonnesReponses = uiState.bonnesReponsesSession, modifier = Modifier.padding(top = 8.dp))
-                        Text(
-                            text = "Écoute bien le mot et écris-le.",
-                            textAlign = TextAlign.Center,
-                            style = MaterialTheme.typography.titleLarge,
-                            modifier = Modifier.padding(top = 16.dp)
-                        )
-                    }
+                    if (avecClavier && hauteurEcran < 480) {
+                        // Téléphone couché : le clavier ne laisse la place que pour l'essentiel.
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                            BoutonPapier(onClick = { viewModel.ecouter() }, couleur = PtilouYellow) { Text("🔊 Écouter") }
+                            champ()
+                        }
+                        MessageReessai(uiState.messageReessai)
+                    } else {
+                        EnTeteExercice(uiState.humeur, uiState.bonnesReponsesSession, { viewModel.ecouter() })
+                        FeuilleExercice {
+                            if (hauteurEcran >= 700) {
+                                Text(
+                                    text = "Écoute bien le mot et écris-le.",
+                                    textAlign = TextAlign.Center,
+                                    style = MaterialTheme.typography.titleLarge
+                                )
+                            }
 
-                    TextButton(onClick = { viewModel.ecouter() }) {
-                        Text("🔊 Écouter le mot")
-                    }
+                            champ()
 
-                    SansClavierSysteme {
-                        OutlinedTextField(
-                            value = saisie,
-                            onValueChange = { saisie = it },
-                            enabled = !uiState.aRepondu,
-                            singleLine = true,
-                            keyboardOptions = KeyboardOptions(
-                                keyboardType = KeyboardType.Text,
-                                capitalization = KeyboardCapitalization.None,
-                                imeAction = ImeAction.Done
-                            ),
-                            keyboardActions = KeyboardActions(onDone = { validerSaisie() }),
-                            modifier = Modifier
-                                .padding(top = 8.dp)
-                                .width(220.dp)
-                                .focusRequester(focusRequester)
-                                .onPreviewKeyEvent { event ->
-                                    val entree = event.key == Key.Enter || event.key == Key.NumPadEnter
-                                    if (entree && event.type == KeyEventType.KeyUp) validerSaisie()
-                                    entree
-                                }
-                        )
-                    }
-
-                    if (uiState.messageReessai != null) {
-                        Text(
-                            text = uiState.messageReessai!!,
-                            textAlign = TextAlign.Center,
-                            color = PtilouOrange,
-                            style = MaterialTheme.typography.titleLarge,
-                            modifier = Modifier.padding(top = 16.dp)
-                        )
-                    }
-
-                    if (uiState.aRepondu) {
-                        val correct = uiState.dernierResultatCorrect == true
-                        Text(
-                            text = if (correct) "Bravo, c'est ça !" else "Pas tout à fait, le mot était : ${uiState.exercice.motAEcrire}",
-                            textAlign = TextAlign.Center,
-                            color = if (correct) PtilouGreen else PtilouRed,
-                            style = MaterialTheme.typography.titleLarge,
-                            modifier = Modifier.padding(top = 16.dp)
-                        )
-                        BoutonSuivant(onClick = { viewModel.exerciceSuivant() })
-                    } else if (hauteurEcran >= 480) { // sinon la touche ✓ suffit
-                        Button(
-                            onClick = { validerSaisie() },
-                            enabled = saisie.text.isNotBlank(),
-                            modifier = Modifier.padding(top = 16.dp)
-                        ) {
-                            Text("Valider")
+                            MessageReessai(uiState.messageReessai)
                         }
                     }
                 }
@@ -171,6 +158,13 @@ fun EcritureExerciceScreen(
                         onLettre = { ecrire(saisie.text + it) },
                         onEffacer = { ecrire(saisie.text.dropLast(1)) },
                         onValider = { validerSaisie() }
+                    )
+                } else {
+                    PanneauResultat(
+                        if (uiState.dernierResultatCorrect == true) "Bravo, c'est ça !"
+                        else "Pas tout à fait, le mot était : ${uiState.exercice.motAEcrire}",
+                        onSuivant = { viewModel.exerciceSuivant() },
+                        modifier = Modifier.fillMaxWidth().background(PtilouColline, FormeColline).padding(top = 28.dp, start = 16.dp, end = 16.dp, bottom = 24.dp)
                     )
                 }
             }

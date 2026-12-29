@@ -1,20 +1,38 @@
 package com.ptilou.app.core.ui.components
 
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
-import androidx.compose.material3.Text
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.sp
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
+
+private val EtoilePleine = Color(0xFFF08A24)
+private val EtoileVide = Color(0xFF93C4B4)
 
 @Composable
 fun JaugeSession(bonnesReponses: Int, modifier: Modifier = Modifier) {
     val etoilesRemplies = if (bonnesReponses == 0) 0 else ((bonnesReponses - 1) % 5) + 1
-    Row(modifier = modifier) {
+    Row(
+        modifier = modifier.semantics { contentDescription = "$etoilesRemplies étoiles sur 5" },
+        horizontalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
         repeat(5) { index ->
-            Text(
-                text = if (index < etoilesRemplies) "⭐" else "☆",
-                fontSize = 28.sp
-            )
+            Canvas(Modifier.size(28.dp)) {
+                val pointes = List(10) { i ->
+                    val angle = PI.toFloat() * i / 5 - PI.toFloat() / 2
+                    center + Offset(cos(angle), sin(angle)) * (size.width / 2 * if (i % 2 == 0) 1f else 0.48f)
+                }
+                drawPath(polygone(pointes), if (index < etoilesRemplies) EtoilePleine else EtoileVide)
+            }
         }
     }
 }

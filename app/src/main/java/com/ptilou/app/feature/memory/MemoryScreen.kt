@@ -13,9 +13,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -25,9 +23,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.ptilou.app.core.ui.components.BarreSuperieure
-import com.ptilou.app.core.ui.theme.PtilouGreen
+import com.ptilou.app.core.ui.components.BoutonPapier
+import com.ptilou.app.core.ui.components.FondPapier
+import com.ptilou.app.core.ui.components.papier
+import com.ptilou.app.core.ui.theme.PtilouSurface
+import com.ptilou.app.core.ui.theme.PtilouBlue
 import com.ptilou.app.core.ui.theme.PtilouOrange
-import com.ptilou.app.core.ui.theme.PtilouYellow
+import com.ptilou.app.core.ui.theme.PtilouOrangeDark
+import com.ptilou.app.core.ui.theme.PtilouTextDark
 
 @Composable
 fun MemoryScreen(
@@ -39,7 +42,7 @@ fun MemoryScreen(
     val pieces by viewModel.pieces.collectAsState()
     val creditsJeu by viewModel.creditsJeu.collectAsState()
 
-    Surface(modifier = Modifier.fillMaxSize()) {
+    FondPapier {
         Column(modifier = Modifier.fillMaxSize()) {
             BarreSuperieure(onRetourArriere = onRetourArriere, onRetourAccueil = onRetourAccueil, pieces = pieces)
             Column(
@@ -73,12 +76,12 @@ fun MemoryScreen(
                 if (uiState.jeuTermine) {
                     Text(
                         text = "Bravo, tu as trouvé toutes les paires ! 🎉",
-                        color = PtilouOrange,
+                        color = PtilouOrangeDark,
                         style = MaterialTheme.typography.titleLarge,
                         modifier = Modifier.padding(top = 16.dp)
                     )
                     if (creditsJeu > 0) {
-                        Button(onClick = { viewModel.rejouer() }, modifier = Modifier.padding(top = 8.dp)) {
+                        BoutonPapier(onClick = { viewModel.rejouer() }, modifier = Modifier.padding(top = 8.dp)) {
                             Text("Rejouer ($creditsJeu partie${if (creditsJeu > 1) "s" else ""} restante${if (creditsJeu > 1) "s" else ""})")
                         }
                     } else {
@@ -101,14 +104,15 @@ private fun CarteMemoryVue(carte: CarteMemory, onClick: () -> Unit) {
             .padding(4.dp)
             .size(64.dp)
             .clickable(enabled = !carte.retournee && !carte.trouvee, onClick = onClick)
-            .background(
-                color = if (carte.trouvee) PtilouGreen.copy(alpha = 0.35f) else PtilouYellow.copy(alpha = 0.3f),
-                shape = RoundedCornerShape(12.dp)
+            .papier(
+                if (carte.trouvee) PtilouOrange else if (carte.retournee) PtilouSurface else PtilouBlue,
+                graine = carte.id
             ),
         contentAlignment = Alignment.Center
     ) {
         Text(
-            text = if (carte.retournee || carte.trouvee) carte.symbole else "❓",
+            text = if (carte.retournee || carte.trouvee) carte.symbole else "?",
+            color = if (carte.retournee || carte.trouvee) PtilouTextDark else PtilouSurface,
             style = MaterialTheme.typography.headlineMedium
         )
     }

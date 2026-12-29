@@ -4,22 +4,21 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -31,16 +30,40 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.ptilou.app.core.ui.components.BoutonPapier
+import com.ptilou.app.core.ui.components.FondPapier
 import com.ptilou.app.core.ui.components.HumeurPtilou
 import com.ptilou.app.core.ui.components.MascotteFace
-import com.ptilou.app.core.ui.components.tailleMascotteAdaptee
+import com.ptilou.app.core.ui.components.Pieces
+import com.ptilou.app.core.ui.components.ecranBas
+import com.ptilou.app.core.ui.components.formeFeuille
+import com.ptilou.app.core.ui.components.polygone
+import com.ptilou.app.core.ui.theme.PtilouBlue
+import com.ptilou.app.core.ui.theme.PtilouGreen
+import com.ptilou.app.core.ui.theme.PtilouRed
+import com.ptilou.app.core.ui.theme.PtilouSurface
+import com.ptilou.app.core.ui.theme.PtilouTronc
+import com.ptilou.app.core.ui.theme.PtilouViolet
+import com.ptilou.app.core.ui.theme.PtilouYellow
 import com.ptilou.app.domain.ReglesJeu
+import com.ptilou.app.domain.model.Accessoire
 
-@OptIn(ExperimentalLayoutApi::class)
+private class Matiere(val nom: String, val couleur: Color, val ouvrir: () -> Unit)
+
+private val HIBOU = 132.dp
+private val FEUILLE = 88.dp
+
 @Composable
 fun AccueilScreen(
     onOuvrirCalcul: () -> Unit = {},
@@ -57,7 +80,6 @@ fun AccueilScreen(
     val pieces by viewModel.pieces.collectAsState()
     val prenom by viewModel.prenom.collectAsState()
     val progressionJeu by viewModel.progressionJeu.collectAsStateWithLifecycle()
-    val jeuDebloque = progressionJeu.creditsDisponibles > 0
 
     var afficherDialoguePrenom by remember { mutableStateOf(false) }
     var brouillonPrenom by remember { mutableStateOf("") }
@@ -66,132 +88,210 @@ fun AccueilScreen(
         if (prenom?.isBlank() == true) afficherDialoguePrenom = true
     }
 
-    Surface(modifier = Modifier.fillMaxSize()) {
-        Box(modifier = Modifier.fillMaxSize()) {
-        Text(
-            text = "🪙 $pieces",
-            style = MaterialTheme.typography.titleLarge,
-            modifier = Modifier
-                .align(Alignment.TopEnd)
-                .statusBarsPadding()
-                .padding(16.dp)
+    val matieres = listOf(
+        Matiere("Calcul", PtilouRed, onOuvrirCalcul),
+        Matiere("Lecture", PtilouBlue, onOuvrirLecture),
+        Matiere("Découverte", PtilouViolet, onOuvrirDecouverte),
+        Matiere("Écriture", PtilouGreen, onOuvrirEcriture)
+    )
+    val boutons: @Composable () -> Unit = {
+        Boutons(
+            texteJeu = progressionJeu.run {
+                val manque = ReglesJeu.SEUIL_JEU_QUOTIDIEN - pointsCycleActuel
+                when {
+                    creditsDisponibles > 0 -> "🎮 Jeux : $creditsDisponibles partie${if (creditsDisponibles > 1) "s" else ""}"
+                    manque > 0 -> "🔒 Jeux : encore $manque point${if (manque > 1) "s" else ""}"
+                    else -> "🔒 Jeux : essaie une autre matière !"
+                }
+            },
+            jeuDebloque = progressionJeu.creditsDisponibles > 0,
+            onOuvrirJeu, onOuvrirProgression, onOuvrirGarderobe,
+            onInstallerVoix = if (voixFrancaiseDisponible) null else ({ viewModel.installerVoixFrancaise() })
         )
-        // Défilable pour les petits écrans (téléphone en paysage), tout en restant centré
-        // verticalement sur tablette (hauteur min = celle de l'écran).
-        BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .heightIn(min = maxHeight)
-                .padding(horizontal = 16.dp, vertical = 24.dp),
-            verticalArrangement = Arrangement.Center,
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            MascotteFace(humeur = HumeurPtilou.CONTENT, accessoire = accessoireEquipe, taille = tailleMascotteAdaptee())
+    }
+
+    FondPapier(soleil = true) {
+        Column(Modifier.fillMaxSize()) {
             Row(
-                modifier = Modifier.padding(top = 16.dp),
+                Modifier.fillMaxWidth().statusBarsPadding().padding(start = 20.dp, end = 16.dp, top = 12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = if (!prenom.isNullOrBlank()) "Salut $prenom, je suis Ptilou !" else "Salut, je suis Ptilou !",
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.weight(1f, fill = false),
-                    style = MaterialTheme.typography.headlineLarge
-                )
-                TextButton(onClick = {
-                    brouillonPrenom = prenom.orEmpty()
-                    afficherDialoguePrenom = true
-                }) {
-                    Text("✏️")
-                }
-            }
-            FlowRow(
-                modifier = Modifier.padding(top = 32.dp),
-                horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterHorizontally),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Button(onClick = onOuvrirCalcul) {
-                    Text("Calcul", style = MaterialTheme.typography.labelLarge)
-                }
-                Button(onClick = onOuvrirLecture) {
-                    Text("Lecture", style = MaterialTheme.typography.labelLarge)
-                }
-                Button(onClick = onOuvrirEcriture) {
-                    Text("Écriture", style = MaterialTheme.typography.labelLarge)
-                }
-                Button(onClick = onOuvrirDecouverte) {
-                    Text("Découverte", style = MaterialTheme.typography.labelLarge)
-                }
-            }
-            OutlinedButton(onClick = onOuvrirProgression, modifier = Modifier.padding(top = 16.dp)) {
-                Text("Ma progression", style = MaterialTheme.typography.labelLarge)
-            }
-            TextButton(onClick = onOuvrirGarderobe, modifier = Modifier.padding(top = 8.dp)) {
-                Text("Garde-robe de Ptilou", style = MaterialTheme.typography.labelLarge)
-            }
-            Button(
-                onClick = onOuvrirJeu,
-                enabled = jeuDebloque,
-                modifier = Modifier.padding(top = 16.dp)
-            ) {
-                Text(
-                    text = when {
-                        jeuDebloque -> {
-                            val n = progressionJeu.creditsDisponibles
-                            "🎮 Jeu de Ptilou ($n partie${if (n > 1) "s" else ""})"
-                        }
-                        progressionJeu.pointsCycleActuel >= ReglesJeu.SEUIL_JEU_QUOTIDIEN &&
-                            progressionJeu.themesDistinctsCycleActuel < ReglesJeu.THEMES_DISTINCTS_REQUIS -> {
-                            "🔒 Jeu de Ptilou (essaie un autre thème !)"
-                        }
-                        else -> {
-                            "🔒 Jeu de Ptilou (${progressionJeu.pointsCycleActuel}/${ReglesJeu.SEUIL_JEU_QUOTIDIEN} points, 2 thèmes)"
-                        }
-                    },
-                    style = MaterialTheme.typography.labelLarge
-                )
-            }
-            if (!voixFrancaiseDisponible) {
-                TextButton(
-                    onClick = { viewModel.installerVoixFrancaise() },
-                    modifier = Modifier.padding(top = 8.dp)
-                ) {
-                    Text("🔊 Installer la voix française", style = MaterialTheme.typography.labelLarge)
-                }
-            }
-        }
-        }
-        }
-
-        if (afficherDialoguePrenom) {
-            AlertDialog(
-                onDismissRequest = {
-                    if (!prenom.isNullOrBlank()) afficherDialoguePrenom = false
-                },
-                title = { Text("Comment tu t'appelles ?") },
-                text = {
-                    OutlinedTextField(
-                        value = brouillonPrenom,
-                        onValueChange = { brouillonPrenom = it },
-                        singleLine = true,
-                        label = { Text("Prénom") }
+                Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = if (prenom.isNullOrBlank()) "Salut !" else "Salut $prenom !",
+                        style = MaterialTheme.typography.headlineSmall,
+                        modifier = Modifier.weight(1f, fill = false)
                     )
-                },
-                confirmButton = {
-                    Button(
+                    TextButton(
                         onClick = {
-                            if (brouillonPrenom.isNotBlank()) {
-                                viewModel.enregistrerPrenom(brouillonPrenom.trim())
-                                afficherDialoguePrenom = false
-                            }
+                            brouillonPrenom = prenom.orEmpty()
+                            afficherDialoguePrenom = true
                         },
-                        enabled = brouillonPrenom.isNotBlank()
+                        modifier = Modifier.semantics { contentDescription = "Changer le prénom" }
+                    ) { Text("✏️") }
+                }
+                Pieces(pieces)
+            }
+            if (ecranBas()) {
+                ArbreCouche(matieres, accessoireEquipe, boutons)
+            } else {
+                BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+                    // L'arbre prend la hauteur que laissent les boutons ; petit écran : on défile.
+                    val hauteurArbre = (maxHeight - 146.dp).coerceAtLeast(400.dp)
+                    Column(
+                        Modifier.widthIn(max = 600.dp).fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 16.dp)
                     ) {
-                        Text("Valider")
+                        ArbreDebout(matieres, accessoireEquipe, hauteurArbre)
+                        Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { boutons() }
                     }
                 }
+            }
+        }
+    }
+
+    if (afficherDialoguePrenom) {
+        AlertDialog(
+            onDismissRequest = {
+                if (!prenom.isNullOrBlank()) afficherDialoguePrenom = false
+            },
+            title = { Text("Comment tu t'appelles ?") },
+            text = {
+                OutlinedTextField(
+                    value = brouillonPrenom,
+                    onValueChange = { brouillonPrenom = it },
+                    singleLine = true,
+                    label = { Text("Prénom") }
+                )
+            },
+            confirmButton = {
+                BoutonPapier(
+                    onClick = {
+                        viewModel.enregistrerPrenom(brouillonPrenom.trim())
+                        afficherDialoguePrenom = false
+                    },
+                    enabled = brouillonPrenom.isNotBlank()
+                ) {
+                    Text("Valider")
+                }
+            }
+        )
+    }
+}
+
+// Ptilou perché en haut du tronc, une feuille par matière, à droite puis à gauche.
+@Composable
+private fun ArbreDebout(matieres: List<Matiere>, accessoire: Accessoire?, hauteur: Dp) {
+    val pas = (hauteur - HIBOU - FEUILLE) / 3
+    fun haut(i: Int) = HIBOU - 6.dp + pas * i
+    Box(
+        Modifier.fillMaxWidth().height(hauteur).drawBehind {
+            // Le tronc descend derrière les boutons, jusque dans la colline.
+            tronc(size.width / 2, (HIBOU - 14.dp).toPx(), size.height + 400.dp.toPx())
+            matieres.indices.forEach { i ->
+                val sens = if (i % 2 == 0) 1 else -1
+                val y = (haut(i) + FEUILLE * 0.6f).toPx()
+                branche(Offset(size.width / 2, y + 26.dp.toPx()), Offset(size.width * (0.5f + sens * 0.1f), y))
+            }
+        }
+    ) {
+        MascotteFace(HumeurPtilou.CONTENT, accessoire, Modifier.align(Alignment.TopCenter), HIBOU)
+        matieres.forEachIndexed { i, matiere ->
+            val aDroite = i % 2 == 0
+            Feuille(
+                matiere, tigeADroite = !aDroite,
+                Modifier
+                    .align(if (aDroite) Alignment.TopEnd else Alignment.TopStart)
+                    .offset(y = haut(i))
+                    .padding(horizontal = 10.dp)
+                    .fillMaxWidth(0.44f)
             )
         }
     }
+}
+
+// Téléphone couché : le tronc à gauche, deux longues branches portent les feuilles.
+@Composable
+private fun ArbreCouche(matieres: List<Matiere>, accessoire: Accessoire?, boutons: @Composable () -> Unit) {
+    Row(
+        Modifier.fillMaxSize().drawBehind {
+            val x = size.width * 0.14f
+            tronc(x, 96.dp.toPx(), size.height + 40.dp.toPx())
+            branche(Offset(x, 104.dp.toPx()), Offset(size.width * 0.66f, 49.dp.toPx()))
+            branche(Offset(x, 178.dp.toPx()), Offset(size.width * 0.66f, 129.dp.toPx()))
+        }
+    ) {
+        Box(Modifier.fillMaxWidth(0.28f).fillMaxHeight(), contentAlignment = Alignment.TopCenter) {
+            MascotteFace(HumeurPtilou.CONTENT, accessoire, taille = 112.dp)
+        }
+        Column(
+            Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(end = 16.dp, top = 6.dp, bottom = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            matieres.chunked(2).forEach { paire ->
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    paire.forEach { Feuille(it, tigeADroite = false, Modifier.weight(1f).height(72.dp)) }
+                }
+            }
+            boutons()
+        }
+    }
+}
+
+@Composable
+private fun Feuille(matiere: Matiere, tigeADroite: Boolean, modifier: Modifier) = BoutonPapier(
+    onClick = matiere.ouvrir,
+    couleur = matiere.couleur,
+    forme = if (tigeADroite) FeuilleGauche else FeuilleDroite,
+    marges = PaddingValues(0.dp),
+    modifier = modifier.height(FEUILLE)
+) {
+    Text(matiere.nom, style = MaterialTheme.typography.labelLarge, maxLines = 1, softWrap = false)
+}
+
+private val FeuilleDroite = formeFeuille()
+private val FeuilleGauche = formeFeuille(tigeADroite = true)
+
+@Composable
+private fun Boutons(
+    texteJeu: String,
+    jeuDebloque: Boolean,
+    onOuvrirJeu: () -> Unit,
+    onOuvrirProgression: () -> Unit,
+    onOuvrirGarderobe: () -> Unit,
+    onInstallerVoix: (() -> Unit)?
+) {
+    val serre = PaddingValues(horizontal = 8.dp, vertical = 10.dp)
+    BoutonPapier(
+        onClick = onOuvrirJeu, enabled = jeuDebloque, graine = 1, marges = serre,
+        modifier = Modifier.fillMaxWidth()
+    ) { Text(texteJeu, textAlign = TextAlign.Center) }
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        listOf("Mes progrès" to onOuvrirProgression, "Garde-robe" to onOuvrirGarderobe).forEachIndexed { i, (nom, action) ->
+            BoutonPapier(action, Modifier.weight(1f), couleur = PtilouYellow, graine = 2 + i, marges = serre) { Text(nom) }
+        }
+    }
+    if (onInstallerVoix != null) {
+        BoutonPapier(onInstallerVoix, Modifier.fillMaxWidth(), couleur = PtilouSurface, graine = 6, marges = serre) {
+            Text("🔊 Installer la voix française", textAlign = TextAlign.Center)
+        }
+    }
+}
+
+private fun DrawScope.tronc(x: Float, haut: Float, bas: Float) {
+    val l = 17.dp.toPx()
+    drawPath(
+        polygone(listOf(
+            Offset(x - l, haut), Offset(x + l * 0.9f, haut), Offset(x + l * 1.1f, haut + (bas - haut) * 0.5f),
+            Offset(x + l * 1.9f, bas), Offset(x - l * 1.7f, bas), Offset(x - l * 0.8f, haut + (bas - haut) * 0.4f)
+        )),
+        PtilouTronc
+    )
+}
+
+private fun DrawScope.branche(depart: Offset, arrivee: Offset) {
+    val e = 8.dp.toPx()
+    drawPath(
+        polygone(listOf(depart - Offset(0f, e), arrivee - Offset(0f, e * 0.5f), arrivee + Offset(0f, e * 0.5f), depart + Offset(0f, e))),
+        PtilouTronc
+    )
 }

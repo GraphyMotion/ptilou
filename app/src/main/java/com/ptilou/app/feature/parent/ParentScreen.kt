@@ -2,15 +2,14 @@ package com.ptilou.app.feature.parent
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -21,8 +20,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.ptilou.app.core.ui.components.BarreSuperieure
+import com.ptilou.app.core.ui.components.BoutonPapier
+import com.ptilou.app.core.ui.components.FondPapier
+import com.ptilou.app.core.ui.components.papier
 import com.ptilou.app.core.ui.theme.PtilouGreen
-import com.ptilou.app.core.ui.theme.PtilouOrange
+import com.ptilou.app.core.ui.theme.PtilouOrangeDark
 import com.ptilou.app.domain.ReglesJeu
 
 @Composable
@@ -34,13 +36,14 @@ fun ParentScreen(
     val uiState by viewModel.uiState.collectAsState()
     val maj by viewModel.maj.collectAsState()
 
-    Surface(modifier = Modifier.fillMaxSize()) {
+    FondPapier {
         Column(modifier = Modifier.fillMaxSize()) {
             BarreSuperieure(onRetourArriere = onRetourArriere, onRetourAccueil = onRetourAccueil, pieces = uiState.pieces)
 
             // L'en-tête défile avec la liste : fixe, il occupait tout l'écran d'un téléphone couché.
             LazyColumn(
-                modifier = Modifier.fillMaxSize().padding(horizontal = 24.dp),
+                modifier = Modifier.fillMaxSize().padding(start = 16.dp, end = 16.dp, bottom = 16.dp).papier(graine = 5).padding(horizontal = 16.dp),
+                contentPadding = PaddingValues(vertical = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) { item { Column {
                 Text("Espace parent", style = MaterialTheme.typography.headlineMedium)
@@ -60,7 +63,7 @@ fun ParentScreen(
                     )
                     when (maj) {
                         is EtatMaj.Disponible, EtatMaj.AutorisationRequise, EtatMaj.Pret ->
-                            Button(onClick = { viewModel.installerMaj() }, modifier = Modifier.padding(start = 16.dp)) {
+                            BoutonPapier(onClick = { viewModel.installerMaj() }, modifier = Modifier.padding(start = 16.dp)) {
                                 Text("Installer")
                             }
                         is EtatMaj.Erreur, EtatMaj.AJour ->
@@ -75,7 +78,7 @@ fun ParentScreen(
                         style = MaterialTheme.typography.bodyLarge,
                         modifier = Modifier.weight(1f)
                     )
-                    Button(onClick = { viewModel.accorderBonus() }, modifier = Modifier.padding(start = 16.dp)) {
+                    BoutonPapier(onClick = { viewModel.accorderBonus() }, modifier = Modifier.padding(start = 16.dp)) {
                         Text("+${ReglesJeu.MINUTES_BONUS} min")
                     }
                 }
@@ -94,7 +97,7 @@ fun ParentScreen(
                             else "${ligne.tauxReussite} % sur ${ligne.tentatives}",
                             color = when {
                                 ligne.tentatives == 0 -> MaterialTheme.colorScheme.onSurface
-                                ligne.tauxReussite < 60 -> PtilouOrange
+                                ligne.tauxReussite < 60 -> PtilouOrangeDark
                                 else -> PtilouGreen
                             },
                             style = MaterialTheme.typography.bodyLarge

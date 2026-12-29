@@ -6,9 +6,7 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -18,6 +16,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.ptilou.app.core.ui.components.BarreSuperieure
+import com.ptilou.app.core.ui.components.BoutonPapier
+import com.ptilou.app.core.ui.components.FondPapier
+import com.ptilou.app.core.ui.theme.PtilouGreen
+import com.ptilou.app.core.ui.theme.PtilouYellow
+import com.ptilou.app.core.ui.components.BoutonPapier
+import com.ptilou.app.core.ui.components.FondPapier
 import com.ptilou.app.domain.model.CompetenceCalcul
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -32,7 +36,7 @@ fun CalculDifficulteScreen(
     val competence = CompetenceCalcul.parCode(skillCode)
     val pieces by viewModel.pieces.collectAsState()
 
-    Surface(modifier = Modifier.fillMaxSize()) {
+    FondPapier {
         Column(modifier = Modifier.fillMaxSize()) {
             BarreSuperieure(onRetourArriere = onRetourArriere, onRetourAccueil = onRetourAccueil, pieces = pieces)
             Column(
@@ -52,9 +56,9 @@ fun CalculDifficulteScreen(
                     horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterHorizontally),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Button(onClick = { onNiveauChoisi(0) }) { Text("Facile · 🪙 x1") }
-                    Button(onClick = { onNiveauChoisi(1) }) { Text("Moyen · 🪙 x2") }
-                    Button(onClick = { onNiveauChoisi(2) }) { Text("Difficile · 🪙 x3") }
+                    BoutonPapier(onClick = { onNiveauChoisi(0) }, couleur = PtilouGreen) { Text("Facile · 🪙 x1") }
+                    BoutonPapier(onClick = { onNiveauChoisi(1) }, couleur = PtilouYellow) { Text("Moyen · 🪙 x2") }
+                    BoutonPapier(onClick = { onNiveauChoisi(2) }) { Text("Difficile · 🪙 x3") }
                 }
             }
         }

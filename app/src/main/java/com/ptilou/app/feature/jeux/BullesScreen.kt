@@ -13,9 +13,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -26,6 +24,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.ptilou.app.core.ui.components.BarreSuperieure
+import com.ptilou.app.core.ui.components.BoutonPapier
+import com.ptilou.app.core.ui.components.FondPapier
+import com.ptilou.app.core.ui.components.BoutonPapier
+import com.ptilou.app.core.ui.components.FondPapier
 import com.ptilou.app.core.ui.theme.PtilouBlue
 import com.ptilou.app.core.ui.theme.PtilouGreen
 import com.ptilou.app.core.ui.theme.PtilouOrange
@@ -45,7 +47,7 @@ fun BullesScreen(
     val pieces by viewModel.pieces.collectAsState()
     val credits by viewModel.credits.collectAsState()
 
-    Surface(modifier = Modifier.fillMaxSize()) {
+    FondPapier {
         Column(modifier = Modifier.fillMaxSize()) {
             BarreSuperieure(onRetourArriere = onRetourArriere, onRetourAccueil = onRetourAccueil, pieces = pieces)
             Row(
@@ -64,7 +66,7 @@ fun BullesScreen(
                 ) {
                     Text("Bravo, ${uiState.score} bulles éclatées ! 🎉", style = MaterialTheme.typography.headlineMedium)
                     if (credits > 0) {
-                        Button(onClick = { viewModel.rejouer() }, modifier = Modifier.padding(top = 16.dp)) {
+                        BoutonPapier(onClick = { viewModel.rejouer() }, modifier = Modifier.padding(top = 16.dp)) {
                             Text("Rejouer ($credits partie${if (credits > 1) "s" else ""} restante${if (credits > 1) "s" else ""})")
                         }
                     } else {
@@ -86,7 +88,7 @@ fun BullesScreen(
                                         y = (maxHeight - TAILLE_BULLE) * bulle.y
                                     )
                                     .size(TAILLE_BULLE)
-                                    .background(couleursBulles[bulle.couleur].copy(alpha = 0.8f), CircleShape)
+                                    .background(couleursBulles[bulle.couleur], CircleShape)
                                     .clickable { viewModel.eclater(bulle.id) }
                             )
                         }

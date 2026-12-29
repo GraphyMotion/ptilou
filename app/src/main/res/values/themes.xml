@@ -1,4 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.Ptilou" parent="android:Theme.Material.Light.NoActionBar" />
+    <color name="ciel">#BFE0D4</color>
+    <style name="Theme.Ptilou" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/ciel</item>
+    </style>
 </resources>

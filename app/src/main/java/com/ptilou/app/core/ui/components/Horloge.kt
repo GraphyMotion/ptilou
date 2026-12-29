@@ -15,6 +15,7 @@ import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
+import com.ptilou.app.core.ui.theme.Grandstander
 import com.ptilou.app.core.ui.theme.PtilouBlue
 import com.ptilou.app.core.ui.theme.PtilouOrange
 import com.ptilou.app.core.ui.theme.PtilouTextDark
@@ -36,7 +37,7 @@ fun Horloge(heure: Int, minute: Int, taille: Dp, modifier: Modifier = Modifier) 
 
         drawCircle(Color.White)
         drawCircle(PtilouTextDark, radius = rayon * 0.96f, style = Stroke(rayon * 0.06f))
-        val style = TextStyle(color = PtilouTextDark, fontWeight = FontWeight.Bold, fontSize = (rayon * 0.2f).toSp())
+        val style = TextStyle(color = PtilouTextDark, fontFamily = Grandstander, fontWeight = FontWeight.Bold, fontSize = (rayon * 0.2f).toSp())
         for (h in 1..12) {
             val texte = mesureur.measure("$h", style)
             drawText(texte, topLeft = point(h / 12f, 0.76f) - Offset(texte.size.width / 2f, texte.size.height / 2f))

@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -42,7 +41,7 @@ fun PorteParentale(onOuvert: () -> Unit, onAnnuler: () -> Unit) {
             }
         },
         confirmButton = {
-            Button(onClick = { if (saisie.toIntOrNull() == a * b) onOuvert() else saisie = "" }) {
+            BoutonPapier(onClick = { if (saisie.toIntOrNull() == a * b) onOuvert() else saisie = "" }) {
                 Text("Valider")
             }
         },

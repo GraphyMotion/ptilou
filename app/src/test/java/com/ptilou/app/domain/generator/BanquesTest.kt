@@ -6,11 +6,9 @@ import com.ptilou.app.domain.model.CompetenceDecouverte
 import com.ptilou.app.domain.model.CompetenceEcriture
 import com.ptilou.app.domain.model.CompetenceLecture
 import com.ptilou.app.domain.model.ExerciceEcriture
-import com.ptilou.app.feature.calcul.lireReponsePosee
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -57,16 +55,6 @@ class BanquesTest {
             List(200) { GenerateurExerciceCalcul.genererPour(c, palier).enonce }
                 .windowed(7).forEach { assertEquals("$it", 7, it.toSet().size) }
         }
-    }
-
-    @Test
-    fun calculPoseSansZeroInutile() {
-        assertEquals(9, lireReponsePosee(listOf("", "9")))
-        assertEquals(9, lireReponsePosee(listOf("0", "9")))
-        assertEquals(105, lireReponsePosee(listOf("1", "0", "5")))
-        assertNull(lireReponsePosee(listOf("1", "")))
-        assertNull(lireReponsePosee(listOf("1", "", "5")))
-        assertNull(lireReponsePosee(listOf("", "")))
     }
 
     @Test

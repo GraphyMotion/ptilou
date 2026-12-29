@@ -5,9 +5,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.ptilou.app.core.ui.theme.PtilouYellow
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.rememberScrollState
@@ -33,15 +32,15 @@ fun EcranFatigue(onAccorderBonus: () -> Unit) {
     val focus = LocalFocusManager.current
     LaunchedEffect(Unit) { focus.clearFocus(force = true) }
 
-    Surface(modifier = Modifier.fillMaxSize()) {
+    FondPapier {
         Column(
             modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            MascotteFace(humeur = HumeurPtilou.NEUTRE, taille = tailleMascotteAdaptee())
+            MascotteFace(humeur = HumeurPtilou.DORT, taille = tailleMascotteAdaptee())
             Text(
-                text = "Ptilou est fatigué 😴",
+                text = "Ptilou est fatigué",
                 style = MaterialTheme.typography.headlineLarge,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.padding(top = 16.dp)
@@ -52,7 +51,7 @@ fun EcranFatigue(onAccorderBonus: () -> Unit) {
                 textAlign = TextAlign.Center,
                 modifier = Modifier.padding(top = 8.dp)
             )
-            TextButton(onClick = { porteOuverte = true }, modifier = Modifier.padding(top = 32.dp)) {
+            BoutonPapier(onClick = { porteOuverte = true }, couleur = PtilouYellow, modifier = Modifier.padding(top = 32.dp)) {
                 Text("Parent : accorder ${ReglesJeu.MINUTES_BONUS} min de plus")
             }
         }

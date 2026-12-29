@@ -4,15 +4,14 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -20,12 +19,17 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.ptilou.app.core.ui.components.BarreSuperieure
+import com.ptilou.app.core.ui.components.BoutonPapier
+import com.ptilou.app.core.ui.components.FondPapier
 import com.ptilou.app.core.ui.components.PorteParentale
+import com.ptilou.app.core.ui.components.papier
 import com.ptilou.app.core.ui.model.CompetenceUi
 import com.ptilou.app.core.ui.theme.PtilouOrange
+import com.ptilou.app.core.ui.theme.PtilouYellow
 
 @Composable
 fun ProgressionScreen(
@@ -44,7 +48,7 @@ fun ProgressionScreen(
         )
     }
 
-    Surface(modifier = Modifier.fillMaxSize()) {
+    FondPapier {
         Column(modifier = Modifier.fillMaxSize()) {
             BarreSuperieure(onRetourArriere = onRetourArriere, onRetourAccueil = onRetourAccueil, pieces = uiState.pieces)
 
@@ -63,7 +67,7 @@ fun ProgressionScreen(
                     style = MaterialTheme.typography.titleLarge,
                     modifier = Modifier.padding(top = 4.dp)
                 )
-                TextButton(onClick = { porteOuverte = true }, modifier = Modifier.padding(bottom = 8.dp)) {
+                BoutonPapier(onClick = { porteOuverte = true }, couleur = PtilouYellow, modifier = Modifier.padding(vertical = 8.dp)) {
                     Text("👨‍👩‍👦 Espace parent")
                 }
             } }
@@ -78,19 +82,21 @@ fun ProgressionScreen(
 
 @Composable
 private fun LigneCompetence(item: CompetenceUi) {
-    Surface(shape = RoundedCornerShape(16.dp), shadowElevation = 2.dp, modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(16.dp)) {
+    Column(Modifier.fillMaxWidth().papier(graine = item.code.hashCode()).padding(16.dp)) {
             Text(text = item.libelle, style = MaterialTheme.typography.titleLarge)
             LinearProgressIndicator(
                 progress = { item.score.coerceIn(0f, 1f) },
                 color = PtilouOrange,
+                strokeCap = StrokeCap.Butt,
+                gapSize = 0.dp,
+                drawStopIndicator = {},
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(top = 8.dp)
+                    .height(12.dp)
             )
             if (item.maitrise) {
                 Text(text = "Maîtrisé !", style = MaterialTheme.typography.bodyMedium)
             }
-        }
     }
 }
