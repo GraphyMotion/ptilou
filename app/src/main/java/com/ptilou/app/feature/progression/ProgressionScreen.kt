@@ -67,6 +67,11 @@ fun ProgressionScreen(
                     style = MaterialTheme.typography.titleLarge,
                     modifier = Modifier.padding(top = 4.dp)
                 )
+                Text(
+                    text = "Une compétence maîtrisée = une fleur sur ton arbre !",
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.padding(top = 4.dp)
+                )
                 BoutonPapier(onClick = { porteOuverte = true }, couleur = PtilouYellow, modifier = Modifier.padding(vertical = 8.dp)) {
                     Text("👨‍👩‍👦 Espace parent")
                 }

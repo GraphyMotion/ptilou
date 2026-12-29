@@ -35,6 +35,7 @@ fun ParentScreen(
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val maj by viewModel.maj.collectAsState()
+    val voix by viewModel.voix.collectAsState()
 
     FondPapier {
         Column(modifier = Modifier.fillMaxSize()) {
@@ -80,6 +81,19 @@ fun ParentScreen(
                     )
                     BoutonPapier(onClick = { viewModel.accorderBonus() }, modifier = Modifier.padding(start = 16.dp)) {
                         Text("+${ReglesJeu.MINUTES_BONUS} min")
+                    }
+                }
+                voix?.let { v ->
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
+                        Text(
+                            text = "Voix de Ptilou : ${v.numero} sur ${v.total} " +
+                                if (v.internet) "(par Internet : les phrases lues sont envoyées à Google)" else "(sans Internet)",
+                            style = MaterialTheme.typography.bodyLarge,
+                            modifier = Modifier.weight(1f)
+                        )
+                        BoutonPapier(onClick = { viewModel.changerVoix() }, modifier = Modifier.padding(start = 16.dp)) {
+                            Text("Changer")
+                        }
                     }
                 }
                 Text(

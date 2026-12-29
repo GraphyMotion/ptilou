@@ -9,5 +9,8 @@ data class ExerciceCalcul(
     // de multiplication et les problèmes, affichés sous forme de phrase.
     val operandeA: Int? = null,
     val operandeB: Int? = null,
-    val operateur: Char? = null
+    val operateur: Char? = null,
+    // « La monnaie » : pièces et billets montrés (en euros), ou somme à poser soi-même.
+    val argent: List<Int> = emptyList(),
+    val aPayer: Boolean = false
 )

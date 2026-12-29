@@ -2,6 +2,7 @@ package com.ptilou.app.feature.parent
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.ptilou.app.core.audio.Narrateur
 import com.ptilou.app.core.miseajour.MiseAJour
 import com.ptilou.app.core.miseajour.Nouveaute
 import com.ptilou.app.data.local.PtilouPreferences
@@ -35,7 +36,8 @@ class ParentViewModel @Inject constructor(
     progression: ProgressionRepository,
     gamification: GamificationRepository,
     private val preferences: PtilouPreferences,
-    private val miseAJour: MiseAJour
+    private val miseAJour: MiseAJour,
+    private val narrateur: Narrateur
 ) : ViewModel() {
 
     val uiState: StateFlow<ParentUiState> = combine(
@@ -53,6 +55,10 @@ class ParentViewModel @Inject constructor(
             .sortedWith(compareBy({ it.tentatives == 0 }, { it.tauxReussite }))
         ParentUiState(lignes, minutes, pieces)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), ParentUiState())
+
+    val voix = narrateur.voixActuelle
+
+    fun changerVoix() = narrateur.voixSuivante()
 
     fun accorderBonus() {
         viewModelScope.launch { preferences.accorderBonus() }

@@ -17,6 +17,7 @@ import javax.inject.Singleton
 
 private val Context.dataStore by preferencesDataStore(name = "ptilou_prefs")
 private val CLE_PRENOM = stringPreferencesKey("prenom_enfant")
+private val CLE_VOIX = stringPreferencesKey("voix")
 private val CLE_JOUR_USAGE = longPreferencesKey("jour_usage")
 private val CLE_MINUTES_USAGE = intPreferencesKey("minutes_usage")
 private val CLE_MINUTES_BONUS = intPreferencesKey("minutes_bonus")
@@ -30,6 +31,12 @@ class PtilouPreferences @Inject constructor(@ApplicationContext private val cont
 
     suspend fun enregistrerPrenom(prenom: String) {
         context.dataStore.edit { it[CLE_PRENOM] = prenom }
+    }
+
+    val voix: Flow<String?> = context.dataStore.data.map { it[CLE_VOIX] }
+
+    suspend fun enregistrerVoix(nom: String) {
+        context.dataStore.edit { it[CLE_VOIX] = nom }
     }
 
     val minutesRestantes: Flow<Int> = context.dataStore.data.map { p ->

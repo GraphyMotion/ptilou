@@ -31,6 +31,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.ptilou.app.core.ui.components.Argent
 import com.ptilou.app.core.ui.components.BarreSuperieure
 import com.ptilou.app.core.ui.components.ConfettiOverlay
 import com.ptilou.app.core.ui.components.EnTeteExercice
@@ -39,10 +40,12 @@ import com.ptilou.app.core.ui.components.FondPapier
 import com.ptilou.app.core.ui.components.FormeColline
 import com.ptilou.app.core.ui.components.MessageReessai
 import com.ptilou.app.core.ui.components.PanneauResultat
+import com.ptilou.app.core.ui.components.PaveMonnaie
 import com.ptilou.app.core.ui.components.PaveNumerique
 import com.ptilou.app.core.ui.components.ecranBas
 import com.ptilou.app.core.ui.components.toucheExterne
 import com.ptilou.app.core.ui.theme.PtilouColline
+import com.ptilou.app.domain.generator.decomposerEuros
 
 @Composable
 fun CalculExerciceScreen(
@@ -62,20 +65,36 @@ fun CalculExerciceScreen(
     val saisieVidee = uiState.tentativesEchouees > 0
     var saisie by remember(exercice, saisieVidee) { mutableStateOf("") }
 
+    // « Pose la somme exacte » : ce que l'enfant a sorti du porte-monnaie.
+    var argentPose by remember(exercice, saisieVidee) { mutableStateOf(emptyList<Int>()) }
+
     // Calcul posé : on écrit de droite à gauche, en commençant par les unités.
     val onChiffre: (Char) -> Unit = {
-        if (saisie.length < (if (enPose) colonnes else 4)) saisie = if (enPose) it + saisie else saisie + it
+        if (!exercice.aPayer && saisie.length < (if (enPose) colonnes else 4)) saisie = if (enPose) it + saisie else saisie + it
     }
-    val onEffacer = { saisie = if (enPose) saisie.drop(1) else saisie.dropLast(1) }
-    val onValider: () -> Unit = { saisie.toIntOrNull()?.let(viewModel::valider) }
+    val onEffacer: () -> Unit = {
+        if (exercice.aPayer) argentPose = argentPose.dropLast(1)
+        else saisie = if (enPose) saisie.drop(1) else saisie.dropLast(1)
+    }
+    val onValider: () -> Unit = {
+        (if (exercice.aPayer) argentPose.sum().takeIf { it > 0 } else saisie.toIntOrNull())?.let(viewModel::valider)
+    }
 
     // Focus sur l'écran entier pour recevoir les touches d'un clavier externe.
     val focus = remember { FocusRequester() }
     LaunchedEffect(exercice, uiState.aRepondu) { if (!uiState.aRepondu) focus.requestFocus() }
 
+    // La feuille suit l'argent posé ou la réponse écrite quand elle dépasse l'écran.
+    val defilement = rememberScrollState()
+    LaunchedEffect(defilement.maxValue, argentPose, saisie) {
+        if (argentPose.isNotEmpty() || (exercice.argent.isNotEmpty() && saisie.isNotEmpty())) {
+            defilement.animateScrollTo(defilement.maxValue)
+        }
+    }
+
     val feuille: @Composable (Modifier) -> Unit = { modifier ->
         Column(
-            modifier = modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp),
+            modifier = modifier.verticalScroll(defilement).padding(horizontal = 20.dp),
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
@@ -91,7 +110,14 @@ fun CalculExerciceScreen(
                         style = if (exercice.enonce.length > 25) MaterialTheme.typography.bodyLarge
                         else MaterialTheme.typography.headlineLarge
                     )
-                    CaseReponse(saisie, !uiState.aRepondu, graine = 1, Modifier.padding(top = 8.dp).widthIn(min = 120.dp))
+                    if (exercice.aPayer) {
+                        Argent(argentPose, Modifier.padding(top = 8.dp))
+                    } else {
+                        // À côté de l'argent plutôt que dessous : sur un petit téléphone elle passait sous le pavé.
+                        Argent(exercice.argent, Modifier.padding(top = 8.dp)) {
+                            CaseReponse(saisie, !uiState.aRepondu, graine = 1, Modifier.widthIn(min = 120.dp))
+                        }
+                    }
                 }
                 MessageReessai(uiState.messageReessai)
             }
@@ -101,10 +127,14 @@ fun CalculExerciceScreen(
         if (uiState.aRepondu) {
             PanneauResultat(
                 if (uiState.dernierResultatCorrect == true) "Bravo, c'est ça !"
+                else if (exercice.aPayer) "Pas tout à fait. Tu pouvais poser : ${decomposerEuros(exercice.reponseAttendue).joinToString(" + ")} €."
                 else "Pas tout à fait, la réponse était ${exercice.reponseAttendue}.",
                 onSuivant = { viewModel.exerciceSuivant() },
                 modifier = modifier
             )
+        } else if (exercice.aPayer) {
+            // Douze au plus : au-delà, la feuille déborde.
+            PaveMonnaie({ if (argentPose.size < 12) argentPose = argentPose + it }, onEffacer, onValider, modifier)
         } else {
             PaveNumerique(onChiffre, onEffacer, onValider, modifier)
         }

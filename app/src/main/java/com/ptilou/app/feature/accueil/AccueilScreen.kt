@@ -36,6 +36,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -46,9 +47,12 @@ import com.ptilou.app.core.ui.components.FondPapier
 import com.ptilou.app.core.ui.components.HumeurPtilou
 import com.ptilou.app.core.ui.components.MascotteFace
 import com.ptilou.app.core.ui.components.Pieces
+import com.ptilou.app.core.ui.components.Pousse
 import com.ptilou.app.core.ui.components.ecranBas
+import com.ptilou.app.core.ui.components.fleurir
 import com.ptilou.app.core.ui.components.formeFeuille
 import com.ptilou.app.core.ui.components.polygone
+import com.ptilou.app.core.ui.components.pousseDe
 import com.ptilou.app.core.ui.theme.PtilouBlue
 import com.ptilou.app.core.ui.theme.PtilouGreen
 import com.ptilou.app.core.ui.theme.PtilouRed
@@ -58,8 +62,12 @@ import com.ptilou.app.core.ui.theme.PtilouViolet
 import com.ptilou.app.core.ui.theme.PtilouYellow
 import com.ptilou.app.domain.ReglesJeu
 import com.ptilou.app.domain.model.Accessoire
+import com.ptilou.app.domain.model.CompetenceCalcul
+import com.ptilou.app.domain.model.CompetenceDecouverte
+import com.ptilou.app.domain.model.CompetenceEcriture
+import com.ptilou.app.domain.model.CompetenceLecture
 
-private class Matiere(val nom: String, val couleur: Color, val ouvrir: () -> Unit)
+private class Matiere(val nom: String, val couleur: Color, val pousses: List<Pousse>, val ouvrir: () -> Unit)
 
 private val HIBOU = 132.dp
 private val FEUILLE = 88.dp
@@ -88,11 +96,14 @@ fun AccueilScreen(
         if (prenom?.isBlank() == true) afficherDialoguePrenom = true
     }
 
+    val masteries by viewModel.masteries.collectAsStateWithLifecycle()
+    fun pousses(codes: List<String>) = codes.map { pousseDe(masteries[it]?.score ?: 0f) }
+
     val matieres = listOf(
-        Matiere("Calcul", PtilouRed, onOuvrirCalcul),
-        Matiere("Lecture", PtilouBlue, onOuvrirLecture),
-        Matiere("Découverte", PtilouViolet, onOuvrirDecouverte),
-        Matiere("Écriture", PtilouGreen, onOuvrirEcriture)
+        Matiere("Calcul", PtilouRed, pousses(CompetenceCalcul.entries.map { it.code }), onOuvrirCalcul),
+        Matiere("Lecture", PtilouBlue, pousses(CompetenceLecture.entries.map { it.code }), onOuvrirLecture),
+        Matiere("Découverte", PtilouViolet, pousses(CompetenceDecouverte.entries.map { it.code }), onOuvrirDecouverte),
+        Matiere("Écriture", PtilouGreen, pousses(CompetenceEcriture.entries.map { it.code }), onOuvrirEcriture)
     )
     val boutons: @Composable () -> Unit = {
         Boutons(
@@ -243,7 +254,10 @@ private fun Feuille(matiere: Matiere, tigeADroite: Boolean, modifier: Modifier) 
     couleur = matiere.couleur,
     forme = if (tigeADroite) FeuilleGauche else FeuilleDroite,
     marges = PaddingValues(0.dp),
-    modifier = modifier.height(FEUILLE)
+    modifier = modifier
+        .height(FEUILLE)
+        .fleurir(if (tigeADroite) FeuilleGauche else FeuilleDroite, matiere.pousses)
+        .semantics { stateDescription = "${matiere.pousses.count { it == Pousse.FLEUR }} fleurs sur ${matiere.pousses.size}" }
 ) {
     Text(matiere.nom, style = MaterialTheme.typography.labelLarge, maxLines = 1, softWrap = false)
 }

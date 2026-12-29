@@ -8,13 +8,13 @@ import kotlin.random.Random
 // mathématiquement, fonctionne hors-ligne. Calibrée sur les repères Eduscol CE1.
 object GenerateurExerciceCalcul {
 
-    // Les derniers énoncés, pour ne pas les reposer tout de suite (le plus petit réservoir,
+    // Les derniers exercices, pour ne pas les reposer tout de suite (le plus petit réservoir,
     // la division par 2, a 10 calculs différents : 6 laisse toujours du choix).
-    private val recents = ArrayDeque<String>()
+    private val recents = ArrayDeque<ExerciceCalcul>()
 
     fun genererPour(competence: CompetenceCalcul, palier: Int): ExerciceCalcul {
-        val exercice = generateSequence { generer(competence, palier) }.first { it.enonce !in recents }
-        recents.addLast(exercice.enonce)
+        val exercice = generateSequence { generer(competence, palier) }.first { it !in recents }
+        recents.addLast(exercice)
         if (recents.size > 6) recents.removeFirst()
         return exercice
     }
@@ -31,6 +31,7 @@ object GenerateurExerciceCalcul {
         CompetenceCalcul.SUITE_NUMERIQUE -> suiteNumerique(palier)
         CompetenceCalcul.NOMBRE_AVANT_APRES -> nombreAvantApres(palier)
         CompetenceCalcul.DECOMPOSITION_NOMBRES -> decompositionNombres(palier)
+        CompetenceCalcul.MONNAIE -> monnaie(palier)
     }
 
     // Numération : jusqu'à 100 (Facile/Moyen), jusqu'à 1000 (Difficile), conforme aux
@@ -185,4 +186,45 @@ object GenerateurExerciceCalcul {
         }
         return ExerciceCalcul(CompetenceCalcul.PROBLEMES_UNE_ETAPE, modele.texte.format(a, b), reponse)
     }
+
+    private val articles = listOf("Un ballon", "Un livre", "Une trousse", "Une toupie", "Un puzzle", "Une peluche", "Un jeu")
+
+    // Euros entiers seulement : les centimes arrivent avec les nombres à virgule.
+    private fun monnaie(palier: Int): ExerciceCalcul {
+        val max = listOf(15, 50, 100)[palier.coerceIn(0, 2)]
+        return when (Random.nextInt(3)) {
+            0 -> compterArgent(max, nombre = 3 + palier.coerceAtMost(2))
+            1 -> {
+                val billet = if (palier == 0) 10 else if (palier == 1) 20 else listOf(50, 100).random()
+                val prix = Random.nextInt(1, billet)
+                ExerciceCalcul(
+                    CompetenceCalcul.MONNAIE,
+                    "${articles.random()} coûte $prix €. Tu donnes un billet de $billet €. Combien te rend-on ?",
+                    billet - prix,
+                    argent = listOf(billet)
+                )
+            }
+            else -> {
+                val prix = Random.nextInt(max / 5, max)
+                ExerciceCalcul(
+                    CompetenceCalcul.MONNAIE, "${articles.random()} coûte $prix €. Pose la somme exacte.", prix, aPayer = true
+                )
+            }
+        }
+    }
+
+    private fun compterArgent(max: Int, nombre: Int): ExerciceCalcul {
+        val valeurs = EUROS.filter { it <= max / 2 }
+        val argent = generateSequence { List(nombre) { valeurs.random() } }.first { it.sum() <= max }.sortedDescending()
+        return ExerciceCalcul(CompetenceCalcul.MONNAIE, "Combien d'euros y a-t-il ?", argent.sum(), argent = argent)
+    }
+}
+
+// Pièces (1, 2) et billets.
+val EUROS = listOf(1, 2, 5, 10, 20, 50)
+
+// Le moins de pièces et de billets possible, pour montrer une bonne façon de payer.
+fun decomposerEuros(somme: Int): List<Int> {
+    var reste = somme
+    return EUROS.sortedDescending().flatMap { v -> List(reste / v) { v }.also { reste %= v } }
 }

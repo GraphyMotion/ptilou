@@ -81,7 +81,7 @@ class BullesViewModel @Inject constructor(
     fun eclater(id: Long) {
         val etat = _uiState.value
         if (etat.termine || etat.bulles.none { it.id == id }) return
-        SoundEffects.jouerBonneReponse()
+        SoundEffects.jouerBulle()
         _uiState.update { it.copy(bulles = it.bulles.filterNot { b -> b.id == id }, score = it.score + 1) }
     }
 

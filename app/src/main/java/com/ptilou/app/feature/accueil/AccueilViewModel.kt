@@ -5,7 +5,9 @@ import androidx.lifecycle.viewModelScope
 import com.ptilou.app.core.audio.Narrateur
 import com.ptilou.app.data.local.PtilouPreferences
 import com.ptilou.app.data.repository.GamificationRepository
+import com.ptilou.app.data.repository.MasteryInfo
 import com.ptilou.app.data.repository.ProgressionJeu
+import com.ptilou.app.data.repository.ProgressionRepository
 import com.ptilou.app.domain.model.Accessoire
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
@@ -18,6 +20,7 @@ import javax.inject.Inject
 @HiltViewModel
 class AccueilViewModel @Inject constructor(
     private val gamification: GamificationRepository,
+    progression: ProgressionRepository,
     private val narrateur: Narrateur,
     private val preferences: PtilouPreferences
 ) : ViewModel() {
@@ -33,6 +36,11 @@ class AccueilViewModel @Inject constructor(
 
     val progressionJeu: StateFlow<ProgressionJeu> = gamification.observerProgressionJeu()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), ProgressionJeu(0, 0, 0))
+
+    // Une fleur par compétence maîtrisée sur la feuille de la matière, un bouton à mi-chemin.
+    val masteries: StateFlow<Map<String, MasteryInfo>> = progression.observerToutesMasteries()
+        .map { liste -> liste.associateBy { it.skillCode } }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyMap())
 
     // null = pas encore chargé, "" = aucun prénom : à ne pas confondre, sinon la question du
     // prénom se rouvre à chaque lancement.

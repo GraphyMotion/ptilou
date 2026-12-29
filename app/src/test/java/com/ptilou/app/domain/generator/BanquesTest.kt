@@ -52,8 +52,20 @@ class BanquesTest {
     @Test
     fun calculJamaisReposeDansLesSixSuivants() {
         for (palier in 0..2) for (c in CompetenceCalcul.entries) {
-            List(200) { GenerateurExerciceCalcul.genererPour(c, palier).enonce }
+            List(200) { GenerateurExerciceCalcul.genererPour(c, palier) }
                 .windowed(7).forEach { assertEquals("$it", 7, it.toSet().size) }
+        }
+    }
+
+    @Test
+    fun monnaieJuste() {
+        for (somme in 1..100) assertEquals(somme, decomposerEuros(somme).sum())
+        for (palier in 0..2) repeat(2000) {
+            val e = GenerateurExerciceCalcul.genererPour(CompetenceCalcul.MONNAIE, palier)
+            assertTrue("$e", e.reponseAttendue in 1..100)
+            // Payable avec les 12 pièces et billets que la feuille accepte.
+            if (e.aPayer) assertTrue("$e", decomposerEuros(e.reponseAttendue).size <= 12)
+            if (e.argent.size > 1) assertEquals("$e", e.argent.sum(), e.reponseAttendue)
         }
     }
 

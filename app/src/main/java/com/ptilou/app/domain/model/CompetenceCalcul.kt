@@ -13,7 +13,8 @@ enum class CompetenceCalcul(val code: String, val libelle: String) {
     COMPARAISON_NOMBRES("comparaison_nombres", "Comparer les nombres"),
     SUITE_NUMERIQUE("suite_numerique", "Continuer la suite"),
     NOMBRE_AVANT_APRES("nombre_avant_apres", "Juste avant, juste après"),
-    DECOMPOSITION_NOMBRES("decomposition_nombres", "Décomposer un nombre");
+    DECOMPOSITION_NOMBRES("decomposition_nombres", "Décomposer un nombre"),
+    MONNAIE("monnaie", "La monnaie");
 
     companion object {
         fun parCode(code: String): CompetenceCalcul = entries.first { it.code == code }
