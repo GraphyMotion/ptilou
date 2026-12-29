@@ -45,13 +45,13 @@ fun JeuxScreen(
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
                     Button(
-                        onClick = { viewModel.consommerPartie(); onOuvrirMemory() },
+                        onClick = { viewModel.lancerPartie(onOuvrirMemory) },
                         enabled = credits > 0
                     ) {
                         Text("🃏 Mémory", style = MaterialTheme.typography.titleLarge)
                     }
                     Button(
-                        onClick = { viewModel.consommerPartie(); onOuvrirBulles() },
+                        onClick = { viewModel.lancerPartie(onOuvrirBulles) },
                         enabled = credits > 0
                     ) {
                         Text("🫧 Bulles", style = MaterialTheme.typography.titleLarge)

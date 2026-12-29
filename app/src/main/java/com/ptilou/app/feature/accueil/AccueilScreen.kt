@@ -32,7 +32,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.style.TextAlign
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ptilou.app.core.ui.components.HumeurPtilou
 import com.ptilou.app.core.ui.components.MascotteFace
 import com.ptilou.app.core.ui.components.tailleMascotteAdaptee
@@ -54,16 +56,14 @@ fun AccueilScreen(
     val voixFrancaiseDisponible by viewModel.voixFrancaiseDisponible.collectAsState()
     val pieces by viewModel.pieces.collectAsState()
     val prenom by viewModel.prenom.collectAsState()
-    val progressionJeu by viewModel.progressionJeu.collectAsState()
+    val progressionJeu by viewModel.progressionJeu.collectAsStateWithLifecycle()
     val jeuDebloque = progressionJeu.creditsDisponibles > 0
 
     var afficherDialoguePrenom by remember { mutableStateOf(false) }
     var brouillonPrenom by remember { mutableStateOf("") }
 
     LaunchedEffect(prenom) {
-        if (prenom.isNullOrBlank()) {
-            afficherDialoguePrenom = true
-        }
+        if (prenom?.isBlank() == true) afficherDialoguePrenom = true
     }
 
     Surface(modifier = Modifier.fillMaxSize()) {
@@ -95,6 +95,8 @@ fun AccueilScreen(
             ) {
                 Text(
                     text = if (!prenom.isNullOrBlank()) "Salut $prenom, je suis Ptilou !" else "Salut, je suis Ptilou !",
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.weight(1f, fill = false),
                     style = MaterialTheme.typography.headlineLarge
                 )
                 TextButton(onClick = {

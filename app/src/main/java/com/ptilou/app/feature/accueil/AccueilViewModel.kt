@@ -10,6 +10,7 @@ import com.ptilou.app.domain.model.Accessoire
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -33,7 +34,9 @@ class AccueilViewModel @Inject constructor(
     val progressionJeu: StateFlow<ProgressionJeu> = gamification.observerProgressionJeu()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), ProgressionJeu(0, 0, 0))
 
-    val prenom: StateFlow<String?> = preferences.prenom
+    // null = pas encore chargé, "" = aucun prénom : à ne pas confondre, sinon la question du
+    // prénom se rouvre à chaque lancement.
+    val prenom: StateFlow<String?> = preferences.prenom.map { it.orEmpty() }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
 
     fun installerVoixFrancaise() {

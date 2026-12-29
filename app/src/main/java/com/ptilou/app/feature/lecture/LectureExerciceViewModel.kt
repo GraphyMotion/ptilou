@@ -68,7 +68,12 @@ class LectureExerciceViewModel @Inject constructor(
 
     fun ecouter() {
         val exercice = _uiState.value.exercice
-        narrateur.lire(exercice.texte.ifBlank { exercice.question })
+        narrateur.lire(
+            // « Quel mot est bien écrit ? » : on dit aussi le mot cherché, sinon l'enfant doit le deviner.
+            if (competence == CompetenceLecture.RECONNAISSANCE_MOTS) {
+                "${exercice.question} ${exercice.propositions[exercice.bonneReponseIndex]}"
+            } else exercice.texte
+        )
     }
 
     fun choisir(index: Int) {

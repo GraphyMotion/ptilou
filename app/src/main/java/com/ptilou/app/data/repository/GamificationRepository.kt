@@ -18,7 +18,7 @@ interface GamificationRepository {
     fun observerPieces(): Flow<Int>
     fun observerProgressionJeu(): Flow<ProgressionJeu>
     fun observerCreditsJeuDisponibles(): Flow<Int>
-    suspend fun consommerPartieJeu()
+    suspend fun consommerPartieJeu(): Boolean
     fun observerAccessoires(): Flow<List<EtatAccessoire>>
     fun observerAccessoireEquipe(): Flow<Accessoire?>
     suspend fun ajouterPieces(quantite: Int, theme: ThemeApp)

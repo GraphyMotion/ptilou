@@ -38,7 +38,11 @@ fun ParentScreen(
         Column(modifier = Modifier.fillMaxSize()) {
             BarreSuperieure(onRetourArriere = onRetourArriere, onRetourAccueil = onRetourAccueil, pieces = uiState.pieces)
 
-            Column(modifier = Modifier.padding(horizontal = 24.dp)) {
+            // L'en-tête défile avec la liste : fixe, il occupait tout l'écran d'un téléphone couché.
+            LazyColumn(
+                modifier = Modifier.fillMaxSize().padding(horizontal = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) { item { Column {
                 Text("Espace parent", style = MaterialTheme.typography.headlineMedium)
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
                     Text(
@@ -51,7 +55,8 @@ fun ParentScreen(
                             EtatMaj.Pret -> "installation lancée"
                             is EtatMaj.Erreur -> e.message
                         },
-                        style = MaterialTheme.typography.bodyLarge
+                        style = MaterialTheme.typography.bodyLarge,
+                        modifier = Modifier.weight(1f)
                     )
                     when (maj) {
                         is EtatMaj.Disponible, EtatMaj.AutorisationRequise, EtatMaj.Pret ->
@@ -67,7 +72,8 @@ fun ParentScreen(
                     Text(
                         text = "Temps restant aujourd'hui : ${uiState.minutesRestantes.coerceAtLeast(0)} min " +
                             "(limite ${ReglesJeu.MINUTES_PAR_JOUR} min)",
-                        style = MaterialTheme.typography.bodyLarge
+                        style = MaterialTheme.typography.bodyLarge,
+                        modifier = Modifier.weight(1f)
                     )
                     Button(onClick = { viewModel.accorderBonus() }, modifier = Modifier.padding(start = 16.dp)) {
                         Text("+${ReglesJeu.MINUTES_BONUS} min")
@@ -78,18 +84,14 @@ fun ParentScreen(
                     style = MaterialTheme.typography.titleLarge,
                     modifier = Modifier.padding(top = 16.dp, bottom = 8.dp)
                 )
-            }
+            } }
 
-            LazyColumn(
-                modifier = Modifier.fillMaxSize().padding(horizontal = 24.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
                 items(uiState.lignes, key = { it.libelle }) { ligne ->
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text(ligne.libelle, style = MaterialTheme.typography.bodyLarge)
+                        Text(ligne.libelle, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
                         Text(
                             text = if (ligne.tentatives == 0) "jamais pratiquée"
-                            else "${ligne.tentatives} essais · ${ligne.tauxReussite} % réussis",
+                            else "${ligne.tauxReussite} % sur ${ligne.tentatives}",
                             color = when {
                                 ligne.tentatives == 0 -> MaterialTheme.colorScheme.onSurface
                                 ligne.tauxReussite < 60 -> PtilouOrange

@@ -54,7 +54,7 @@ class EcritureExerciceViewModel @Inject constructor(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0)
 
     init {
-        narrateur.lire(_uiState.value.exercice.motAEcrire)
+        narrateur.lire(_uiState.value.exercice.texteDicte)
         viewModelScope.launch {
             repository.observerMastery(competence.code).collect { info ->
                 if (info.maitrise) gamification.attribuerBadgeSiNouveau(competence.code)
@@ -63,12 +63,12 @@ class EcritureExerciceViewModel @Inject constructor(
     }
 
     fun ecouter() {
-        narrateur.lire(_uiState.value.exercice.motAEcrire)
+        narrateur.lire(_uiState.value.exercice.texteDicte)
     }
 
     fun valider(reponseSaisie: String) {
         if (_uiState.value.aRepondu || reponseSaisie.isBlank()) return
-        val correct = reponseSaisie.trim().equals(_uiState.value.exercice.motAEcrire, ignoreCase = true)
+        val correct = _uiState.value.exercice.estCorrect(reponseSaisie)
         val tempsReponseMs = System.currentTimeMillis() - debutTentativeMs
 
         viewModelScope.launch {
@@ -116,7 +116,7 @@ class EcritureExerciceViewModel @Inject constructor(
                         humeur = HumeurPtilou.NEUTRE
                     )
                 }
-                narrateur.lire(_uiState.value.exercice.motAEcrire)
+                narrateur.lire(_uiState.value.exercice.texteDicte)
             }
         }
     }
@@ -134,7 +134,7 @@ class EcritureExerciceViewModel @Inject constructor(
                 humeur = HumeurPtilou.REFLECHIT
             )
         }
-        narrateur.lire(exercice.motAEcrire)
+        narrateur.lire(exercice.texteDicte)
     }
 
     fun celebrationTerminee() {

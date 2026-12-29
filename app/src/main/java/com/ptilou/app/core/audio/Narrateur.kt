@@ -31,6 +31,7 @@ class Narrateur @Inject constructor(@ApplicationContext private val context: Con
                 val resultat = tts?.setLanguage(Locale.FRANCE)
                 _voixFrancaiseDisponible.value = resultat != TextToSpeech.LANG_MISSING_DATA &&
                     resultat != TextToSpeech.LANG_NOT_SUPPORTED
+                tts?.setSpeechRate(0.9f) // un peu plus lent : dictées, lecteur débutant
                 pret = true
                 texteEnAttente?.let { lire(it) }
                 texteEnAttente = null

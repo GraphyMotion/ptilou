@@ -12,18 +12,23 @@ object SoundEffects {
     private val toneGenerator by lazy { ToneGenerator(AudioManager.STREAM_MUSIC, 55) }
     private val handler = Handler(Looper.getMainLooper())
 
+    // Certains appareils refusent de créer un ToneGenerator : pas de son, mais pas de plantage.
+    private fun jouer(ton: Int, dureeMs: Int) {
+        runCatching { toneGenerator.startTone(ton, dureeMs) }
+    }
+
     // Petite séquence ascendante à deux notes : plus joyeuse qu'un simple bip, sans être forte.
     fun jouerBonneReponse() {
-        toneGenerator.startTone(ToneGenerator.TONE_PROP_BEEP2, 90)
-        handler.postDelayed({ toneGenerator.startTone(ToneGenerator.TONE_PROP_ACK, 130) }, 90)
+        jouer(ToneGenerator.TONE_PROP_BEEP2, 90)
+        handler.postDelayed({ jouer(ToneGenerator.TONE_PROP_ACK, 130) }, 90)
     }
 
     // Son bref et doux, jamais un buzzer d'erreur — l'enfant ne doit pas se sentir "puni".
     fun jouerEncouragement() {
-        toneGenerator.startTone(ToneGenerator.TONE_PROP_BEEP, 70)
+        jouer(ToneGenerator.TONE_PROP_BEEP, 70)
     }
 
     fun jouerRecompense() {
-        toneGenerator.startTone(ToneGenerator.TONE_CDMA_CONFIRM, 400)
+        jouer(ToneGenerator.TONE_CDMA_CONFIRM, 400)
     }
 }

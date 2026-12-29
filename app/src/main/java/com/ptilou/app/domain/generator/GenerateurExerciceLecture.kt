@@ -8,21 +8,6 @@ import com.ptilou.app.domain.model.ExerciceLecture
 // doit être garantie, pas laissée à un algorithme ou une IA non supervisée.
 object GenerateurExerciceLecture {
 
-    // Un seul élément mémorisé par compétence (pas par instance de ViewModel) : évite la
-    // répétition immédiate même si l'enfant quitte et relance l'exercice tout de suite.
-    private var dernierSyllabes: Modele? = null
-    private var dernierOrthographe: Modele? = null
-    private var dernierComprehension: Modele? = null
-
-    fun genererPour(competence: CompetenceLecture): ExerciceLecture = when (competence) {
-        CompetenceLecture.RECONNAISSANCE_SYLLABES ->
-            depuisModele(tirerSansRepeter(banqueSyllabes, dernierSyllabes).also { dernierSyllabes = it })
-        CompetenceLecture.RECONNAISSANCE_MOTS ->
-            depuisModele(tirerSansRepeter(banqueOrthographe, dernierOrthographe).also { dernierOrthographe = it })
-        CompetenceLecture.COMPREHENSION_PHRASES ->
-            depuisModele(tirerSansRepeter(banqueComprehension, dernierComprehension).also { dernierComprehension = it })
-    }
-
     private data class Modele(
         val competence: CompetenceLecture,
         val texte: String,
@@ -93,7 +78,7 @@ object GenerateurExerciceLecture {
         orthographe("oiseau", listOf("oizo", "oizeau", "oiso")),
         orthographe("bateau", listOf("bato", "batau", "bateaut")),
         orthographe("gâteau", listOf("gato", "gâto", "gateau")),
-        orthographe("fleur", listOf("fleure", "flure", "fleurre")),
+        orthographe("fleur", listOf("fleurt", "flure", "fleurre")),
         orthographe("maison", listOf("maisson", "mézon", "maizon")),
         orthographe("école", listOf("ecole", "aicole", "aicolle")),
         orthographe("crayon", listOf("crayont", "craion", "crayond")),
@@ -104,7 +89,30 @@ object GenerateurExerciceLecture {
         orthographe("livre", listOf("livrre", "lifre", "livr")),
         orthographe("cahier", listOf("caier", "cahiez", "cayer")),
         orthographe("voiture", listOf("voiturre", "vouature", "voitur")),
-        orthographe("jardin", listOf("jardain", "gardin", "jardind"))
+        orthographe("jardin", listOf("jardain", "gardin", "jardind")),
+        orthographe("chapeau", listOf("chapo", "chapau", "shapeau")),
+        orthographe("poisson", listOf("poissont", "poiçon", "pouasson")),
+        orthographe("cheval", listOf("chevale", "cheuval", "shval")),
+        orthographe("lapin", listOf("lapain", "lapein", "lappin")),
+        orthographe("mouton", listOf("moutont", "mouthon", "moutton")),
+        orthographe("fenêtre", listOf("fenaitre", "fenètre", "fenêttre")),
+        orthographe("étoile", listOf("étoille", "aitoile", "étouale")),
+        orthographe("neige", listOf("naige", "nège", "neije")),
+        orthographe("pomme", listOf("pome", "ponme", "pomm")),
+        orthographe("cadeau", listOf("cado", "cadau", "kadeau")),
+        orthographe("manteau", listOf("mento", "mantau", "menteau")),
+        orthographe("famille", listOf("famile", "fammille", "famiye")),
+        orthographe("montagne", listOf("montagnne", "montanie", "montane")),
+        orthographe("lundi", listOf("lundit", "lindi", "lundie")),
+        orthographe("chocolat", listOf("chocola", "chaucolat", "chocolas")),
+        orthographe("train", listOf("trin", "trein", "traint")),
+        orthographe("voisin", listOf("voizin", "voisain", "vouasin")),
+        orthographe("princesse", listOf("princèsse", "prinsesse", "princese")),
+        orthographe("copain", listOf("copin", "copein", "coppain")),
+        orthographe("dimanche", listOf("dimenche", "dimanch", "dimanshe")),
+        orthographe("bouteille", listOf("bouteye", "boutaille", "bouteile")),
+        orthographe("papillon", listOf("papiyon", "papilon", "pappillon")),
+        orthographe("camion", listOf("camillon", "kamion", "camiont"))
     )
 
     private fun comprehension(texte: String, question: String, correct: String, distracteurs: List<String>): Modele {
@@ -214,6 +222,63 @@ object GenerateurExerciceLecture {
             "Où Mia range-t-elle ses crayons ?",
             "Dans une trousse rouge",
             listOf("Dans un sac bleu", "Sur la table")
+        ),
+        comprehension(
+            "Avant de traverser la rue, Adam regarde à gauche puis à droite.",
+            "Que fait Adam avant de traverser ?",
+            "Il regarde à gauche puis à droite",
+            listOf("Il court très vite", "Il ferme les yeux")
+        ),
+        comprehension(
+            "Lina a perdu une dent. Elle la met sous son oreiller.",
+            "Où Lina met-elle sa dent ?",
+            "Sous son oreiller",
+            listOf("Dans sa poche", "Dans un verre")
+        ),
+        comprehension(
+            "Le bus est en retard, alors Malo arrive en retard à l'école.",
+            "Pourquoi Malo arrive-t-il en retard ?",
+            "Parce que le bus est en retard",
+            listOf("Parce qu'il a trop dormi", "Parce qu'il a perdu son sac")
+        ),
+        comprehension(
+            "Papy arrose les tomates du potager tous les soirs.",
+            "Quand Papy arrose-t-il les tomates ?",
+            "Tous les soirs",
+            listOf("Tous les matins", "Le dimanche")
+        ),
+        comprehension(
+            "C'est l'anniversaire d'Inès. Elle souffle ses huit bougies.",
+            "Quel âge a Inès ?",
+            "8 ans",
+            listOf("6 ans", "10 ans")
+        ),
+        comprehension(
+            "Le hibou dort le jour et chasse la nuit.",
+            "Quand le hibou chasse-t-il ?",
+            "La nuit",
+            listOf("Le jour", "À midi")
+        ),
+        comprehension(
+            "Samir a mis ses bottes pour sauter dans les flaques.",
+            "Qu'a mis Samir ?",
+            "Ses bottes",
+            listOf("Ses sandales", "Ses chaussons")
+        ),
+        comprehension(
+            "Il n'y a plus de lait, alors maman va au magasin.",
+            "Que va acheter maman ?",
+            "Du lait",
+            listOf("Du pain", "Des fleurs")
         )
     )
+
+    private val paquets = mapOf(
+        CompetenceLecture.RECONNAISSANCE_SYLLABES to Paquet(banqueSyllabes),
+        CompetenceLecture.RECONNAISSANCE_MOTS to Paquet(banqueOrthographe),
+        CompetenceLecture.COMPREHENSION_PHRASES to Paquet(banqueComprehension)
+    )
+
+    fun genererPour(competence: CompetenceLecture): ExerciceLecture =
+        depuisModele(paquets.getValue(competence).tirer())
 }

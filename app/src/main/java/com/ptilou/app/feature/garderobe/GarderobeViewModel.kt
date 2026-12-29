@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.ptilou.app.data.repository.EtatAccessoire
 import com.ptilou.app.data.repository.GamificationRepository
+import com.ptilou.app.domain.model.Accessoire
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -28,13 +29,16 @@ class GarderobeViewModel @Inject constructor(
     ) { pieces, accessoires -> GarderobeUiState(pieces, accessoires) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), GarderobeUiState())
 
-    fun onClicAccessoire(etat: EtatAccessoire) {
+    fun basculerEquipement(etat: EtatAccessoire) {
         viewModelScope.launch {
-            when {
-                etat.equipe -> gamification.retirerEquipement()
-                etat.possede -> gamification.equiper(etat.accessoire)
-                else -> gamification.acheter(etat.accessoire)
-            }
+            if (etat.equipe) gamification.retirerEquipement() else gamification.equiper(etat.accessoire)
+        }
+    }
+
+    // L'objet acheté est porté tout de suite : c'est pour ça que l'enfant l'achète.
+    fun acheter(accessoire: Accessoire) {
+        viewModelScope.launch {
+            if (gamification.acheter(accessoire)) gamification.equiper(accessoire)
         }
     }
 }

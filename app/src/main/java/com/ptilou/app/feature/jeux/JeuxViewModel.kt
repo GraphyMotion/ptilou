@@ -7,6 +7,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -22,7 +23,16 @@ class JeuxViewModel @Inject constructor(
     val credits: StateFlow<Int> = gamification.observerCreditsJeuDisponibles()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0)
 
-    fun consommerPartie() {
-        viewModelScope.launch { gamification.consommerPartieJeu() }
+    // Un second appui rapide pendant la transition d'écran ne doit pas coûter une 2e partie.
+    private var lancementEnCours = false
+
+    fun lancerPartie(ouvrir: () -> Unit) {
+        if (lancementEnCours) return
+        lancementEnCours = true
+        viewModelScope.launch {
+            if (gamification.consommerPartieJeu()) ouvrir()
+            delay(1000)
+            lancementEnCours = false
+        }
     }
 }

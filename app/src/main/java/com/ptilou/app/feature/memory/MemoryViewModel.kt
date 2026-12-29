@@ -87,8 +87,7 @@ class MemoryViewModel @Inject constructor(
 
     fun rejouer() {
         viewModelScope.launch {
-            if (creditsJeu.value > 0) {
-                gamification.consommerPartieJeu()
+            if (gamification.consommerPartieJeu()) {
                 _uiState.value = MemoryUiState(cartes = nouvellesCartes())
             }
         }

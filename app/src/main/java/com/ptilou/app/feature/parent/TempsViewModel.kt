@@ -17,7 +17,7 @@ class TempsViewModel @Inject constructor(
 ) : ViewModel() {
 
     val minutesRestantes: StateFlow<Int> = preferences.minutesRestantes
-        .stateIn(viewModelScope, SharingStarted.Eagerly, ReglesJeu.MINUTES_PAR_JOUR)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), ReglesJeu.MINUTES_PAR_JOUR)
 
     fun ajouterMinute() {
         viewModelScope.launch { preferences.ajouterMinuteUtilisee() }

@@ -48,7 +48,10 @@ fun ProgressionScreen(
         Column(modifier = Modifier.fillMaxSize()) {
             BarreSuperieure(onRetourArriere = onRetourArriere, onRetourAccueil = onRetourAccueil, pieces = uiState.pieces)
 
-            Column(modifier = Modifier.padding(horizontal = 24.dp)) {
+            LazyColumn(
+                modifier = Modifier.fillMaxSize().padding(horizontal = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) { item { Column {
                 Text(text = "Ma progression", style = MaterialTheme.typography.headlineMedium)
                 Text(
                     text = "🔥 ${uiState.streak.streakActuel} jour(s) d'affilée (record : ${uiState.streak.streakMax})",
@@ -63,14 +66,8 @@ fun ProgressionScreen(
                 TextButton(onClick = { porteOuverte = true }, modifier = Modifier.padding(bottom = 8.dp)) {
                     Text("👨‍👩‍👦 Espace parent")
                 }
-            }
+            } }
 
-            LazyColumn(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(horizontal = 24.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
                 items(uiState.competences, key = { it.code }) { item ->
                     LigneCompetence(item)
                 }

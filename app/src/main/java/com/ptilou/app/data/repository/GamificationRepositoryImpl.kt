@@ -1,5 +1,7 @@
 package com.ptilou.app.data.repository
 
+import androidx.room.withTransaction
+import com.ptilou.app.data.local.PtilouDatabase
 import com.ptilou.app.data.local.dao.AccessoireDao
 import com.ptilou.app.data.local.dao.BadgeDao
 import com.ptilou.app.data.local.dao.EconomieDao
@@ -17,7 +19,15 @@ import kotlinx.coroutines.flow.map
 import java.time.LocalDate
 import javax.inject.Inject
 
+// Une série n'est « en cours » que si l'enfant a travaillé aujourd'hui ou hier : au-delà elle est
+// rompue, même si la base garde l'ancien compteur jusqu'au prochain exercice.
+internal fun serieEnCours(serie: Int, dernierJour: Long, aujourdhui: Long): Int =
+    if (aujourdhui - dernierJour <= 1) serie else 0
+
+// Chaque « lire puis écrire » est dans une transaction : sans elle, deux appuis rapides sur un
+// achat débitaient les pièces deux fois.
 class GamificationRepositoryImpl @Inject constructor(
+    private val database: PtilouDatabase,
     private val streakDao: StreakDao,
     private val badgeDao: BadgeDao,
     private val economieDao: EconomieDao,
@@ -26,14 +36,14 @@ class GamificationRepositoryImpl @Inject constructor(
 
     override fun observerStreak(): Flow<StreakInfo> = streakDao.observer().map { entity ->
         val e = entity ?: StreakEntity()
-        StreakInfo(e.streakActuel, e.streakMax)
+        StreakInfo(serieEnCours(e.streakActuel, e.dernierJourActifEpoch, LocalDate.now().toEpochDay()), e.streakMax)
     }
 
     override fun observerBadges(): Flow<List<BadgeInfo>> = badgeDao.observerTout().map { entities ->
         entities.map { BadgeInfo(it.skillCode, it.dateObtentionMs) }
     }
 
-    override suspend fun enregistrerActiviteDuJour() {
+    override suspend fun enregistrerActiviteDuJour() = database.withTransaction {
         val aujourdhui = LocalDate.now().toEpochDay()
         val actuel = streakDao.observer().first() ?: StreakEntity()
         val nouveauStreak = when (aujourdhui - actuel.dernierJourActifEpoch) {
@@ -74,9 +84,11 @@ class GamificationRepositoryImpl @Inject constructor(
 
     override fun observerCreditsJeuDisponibles(): Flow<Int> = observerProgressionJeu().map { it.creditsDisponibles }
 
-    override suspend fun consommerPartieJeu() {
+    override suspend fun consommerPartieJeu(): Boolean = database.withTransaction {
         val base = entiteDuJour()
-        economieDao.upsert(base.copy(partiesJoueesAujourdhui = base.partiesJoueesAujourdhui + 1))
+        val disponible = base.partiesJoueesAujourdhui < base.creditsGagnesAujourdhui
+        if (disponible) economieDao.upsert(base.copy(partiesJoueesAujourdhui = base.partiesJoueesAujourdhui + 1))
+        disponible
     }
 
     override fun observerAccessoires(): Flow<List<EtatAccessoire>> = accessoireDao.observerTout().map { possedes ->
@@ -91,7 +103,7 @@ class GamificationRepositoryImpl @Inject constructor(
         possedes.firstOrNull { it.equipe }?.let { Accessoire.parId(it.accessoireId) }
     }
 
-    override suspend fun ajouterPieces(quantite: Int, theme: ThemeApp) {
+    override suspend fun ajouterPieces(quantite: Int, theme: ThemeApp) = database.withTransaction {
         val base = entiteDuJour()
 
         val pointsCalcul = base.pointsCalculCycle + if (theme == ThemeApp.CALCUL) quantite else 0
@@ -137,19 +149,19 @@ class GamificationRepositoryImpl @Inject constructor(
         }
     }
 
-    override suspend fun acheter(accessoire: Accessoire): Boolean {
+    override suspend fun acheter(accessoire: Accessoire): Boolean = database.withTransaction {
         val dejaPossede = accessoireDao.observerTout().first().any { it.accessoireId == accessoire.id }
-        if (dejaPossede) return true
+        if (dejaPossede) return@withTransaction true
 
         val economie = economieDao.observer().first() ?: EconomieEntity()
-        if (economie.pieces < accessoire.cout) return false
+        if (economie.pieces < accessoire.cout) return@withTransaction false
 
         economieDao.upsert(economie.copy(pieces = economie.pieces - accessoire.cout))
         accessoireDao.upsert(AccessoirePossedeEntity(accessoireId = accessoire.id, equipe = false))
-        return true
+        true
     }
 
-    override suspend fun equiper(accessoire: Accessoire) {
+    override suspend fun equiper(accessoire: Accessoire) = database.withTransaction {
         accessoireDao.observerTout().first().forEach { possede ->
             if (possede.equipe) accessoireDao.upsert(possede.copy(equipe = false))
         }

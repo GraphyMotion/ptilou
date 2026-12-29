@@ -3,6 +3,7 @@ package com.ptilou.app.feature.decouverte
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.ptilou.app.core.audio.Narrateur
 import com.ptilou.app.core.audio.SoundEffects
 import com.ptilou.app.core.ui.components.HumeurPtilou
 import com.ptilou.app.data.repository.GamificationRepository
@@ -39,7 +40,8 @@ data class DecouverteExerciceUiState(
 class DecouverteExerciceViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val repository: ProgressionRepository,
-    private val gamification: GamificationRepository
+    private val gamification: GamificationRepository,
+    private val narrateur: Narrateur
 ) : ViewModel() {
 
     private val competence = CompetenceDecouverte.parCode(checkNotNull(savedStateHandle["skillCode"]))
@@ -57,6 +59,12 @@ class DecouverteExerciceViewModel @Inject constructor(
                 if (info.maitrise) gamification.attribuerBadgeSiNouveau(competence.code)
             }
         }
+    }
+
+    // La question puis les choix : un enfant qui lit encore mal ne doit pas échouer sur la lecture.
+    fun ecouter() {
+        val exercice = _uiState.value.exercice
+        narrateur.lire(exercice.question + " " + exercice.propositions.joinToString(", ou "))
     }
 
     fun choisir(index: Int) {

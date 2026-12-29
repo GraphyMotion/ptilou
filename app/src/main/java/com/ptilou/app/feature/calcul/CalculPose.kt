@@ -120,3 +120,10 @@ private fun LigneChiffres(chiffres: List<String>) {
 
 private fun alignerChiffres(nombre: Int, colonnes: Int): List<String> =
     nombre.toString().padStart(colonnes, ' ').map { if (it == ' ') "" else it.toString() }
+
+// 13 - 4 : l'enfant écrit 9 et laisse la case des dizaines vide, comme sur son cahier. Seul
+// un trou au milieu ou à droite (« 1 _ ») rend la réponse incomplète (null).
+internal fun lireReponsePosee(chiffres: List<String>): Int? {
+    val ecrits = chiffres.dropWhile { it.isBlank() }
+    return if (ecrits.any { it.isBlank() }) null else ecrits.joinToString("").toIntOrNull()
+}

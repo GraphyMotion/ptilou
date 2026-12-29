@@ -4,8 +4,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.displayCutoutPadding
+import androidx.compose.material3.MaterialTheme
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -70,23 +74,30 @@ fun PtilouNavGraph() {
     // Retour à l'étape précédente (ex : Facile -> retour au choix de niveau) : un simple
     // pop d'un cran suffit, quel que soit l'écran, puisque la pile de navigation reflète
     // exactement le parcours (Accueil -> Menu -> Difficulté -> Exercice).
-    val retourArriere: () -> Unit = { navController.popBackStack() }
+    // La garde évite l'écran blanc : un double appui sur Retour dépilait aussi l'accueil.
+    val retourArriere: () -> Unit = {
+        if (navController.previousBackStackEntry != null) navController.popBackStack()
+    }
 
     // Temps d'écran : une minute comptée par minute passée app au premier plan uniquement
     // (repeatOnLifecycle s'arrête quand la tablette est en veille ou l'app en arrière-plan).
     val temps: TempsViewModel = hiltViewModel()
-    val minutesRestantes by temps.minutesRestantes.collectAsState()
+    val minutesRestantes by temps.minutesRestantes.collectAsStateWithLifecycle()
+    // Compté par tranches de 10 s gardées d'une reprise à l'autre : sinon, sortir de l'appli
+    // toutes les 50 secondes donnait un temps illimité.
+    val tranches = remember { intArrayOf(0) }
     val lifecycleOwner = LocalLifecycleOwner.current
     LaunchedEffect(lifecycleOwner) {
         lifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             while (true) {
-                delay(60_000)
-                temps.ajouterMinute()
+                delay(10_000)
+                if (++tranches[0] % 6 == 0) temps.ajouterMinute()
             }
         }
     }
 
-    Box(modifier = Modifier.fillMaxSize()) {
+    // displayCutoutPadding : rien sous la caméra (téléphone, surtout couché).
+    Box(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface).displayCutoutPadding()) {
     NavHost(navController = navController, startDestination = PtilouDestinations.ACCUEIL) {
         composable(PtilouDestinations.ACCUEIL) {
             AccueilScreen(

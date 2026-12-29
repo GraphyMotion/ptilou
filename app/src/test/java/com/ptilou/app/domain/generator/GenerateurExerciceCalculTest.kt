@@ -22,7 +22,7 @@ class GenerateurExerciceCalculTest {
                 val attendu = if (e.operateur == '+') a + b else a - b
                 assertEquals("calcul posé faux : $e", attendu, e.reponseAttendue)
 
-                val retenue = if (e.operateur == '+') a % 10 + b % 10 >= 10 else b % 10 > a % 10
+                val retenue = GenerateurExerciceCalcul.aUneRetenue(a, b, e.operateur!!)
                 when (competence) {
                     CompetenceCalcul.ADDITION_SANS_RETENUE,
                     CompetenceCalcul.SOUSTRACTION_SANS_RETENUE -> assertFalse("retenue inattendue : $e", retenue)

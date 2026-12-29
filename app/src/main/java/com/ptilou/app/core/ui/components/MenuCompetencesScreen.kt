@@ -14,6 +14,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.unit.dp
 import com.ptilou.app.core.ui.model.CompetenceUi
 import com.ptilou.app.core.ui.theme.PtilouGreen
@@ -56,7 +57,7 @@ private fun CarteCompetence(libelle: String, maitrise: Boolean, onClick: () -> U
             .fillMaxWidth()
             .clickable(onClick = onClick),
         shape = RoundedCornerShape(20.dp),
-        color = if (maitrise) PtilouGreen.copy(alpha = 0.25f) else PtilouSurface,
+        color = if (maitrise) PtilouGreen.copy(alpha = 0.25f).compositeOver(PtilouSurface) else PtilouSurface,
         shadowElevation = 4.dp
     ) {
         Column(modifier = Modifier.padding(20.dp)) {

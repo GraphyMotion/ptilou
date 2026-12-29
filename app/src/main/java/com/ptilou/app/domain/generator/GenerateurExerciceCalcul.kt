@@ -8,11 +8,22 @@ import kotlin.random.Random
 // mathématiquement, fonctionne hors-ligne. Calibrée sur les repères Eduscol CE1.
 object GenerateurExerciceCalcul {
 
-    fun genererPour(competence: CompetenceCalcul, palier: Int): ExerciceCalcul = when (competence) {
-        CompetenceCalcul.ADDITION_SANS_RETENUE -> additionSansRetenue(palier)
-        CompetenceCalcul.ADDITION_AVEC_RETENUE -> additionAvecRetenue(palier)
-        CompetenceCalcul.SOUSTRACTION_SANS_RETENUE -> soustractionSansRetenue(palier)
-        CompetenceCalcul.SOUSTRACTION_AVEC_RETENUE -> soustractionAvecRetenue(palier)
+    // Les derniers énoncés, pour ne pas les reposer tout de suite (le plus petit réservoir,
+    // la division par 2, a 10 calculs différents : 6 laisse toujours du choix).
+    private val recents = ArrayDeque<String>()
+
+    fun genererPour(competence: CompetenceCalcul, palier: Int): ExerciceCalcul {
+        val exercice = generateSequence { generer(competence, palier) }.first { it.enonce !in recents }
+        recents.addLast(exercice.enonce)
+        if (recents.size > 6) recents.removeFirst()
+        return exercice
+    }
+
+    private fun generer(competence: CompetenceCalcul, palier: Int): ExerciceCalcul = when (competence) {
+        CompetenceCalcul.ADDITION_SANS_RETENUE -> addition(competence, palier, avecRetenue = false)
+        CompetenceCalcul.ADDITION_AVEC_RETENUE -> addition(competence, palier, avecRetenue = true)
+        CompetenceCalcul.SOUSTRACTION_SANS_RETENUE -> soustraction(competence, palier, avecRetenue = false)
+        CompetenceCalcul.SOUSTRACTION_AVEC_RETENUE -> soustraction(competence, palier, avecRetenue = true)
         CompetenceCalcul.TABLES_MULTIPLICATION -> tableMultiplication(palier)
         CompetenceCalcul.DIVISION -> division(palier)
         CompetenceCalcul.PROBLEMES_UNE_ETAPE -> problemeUneEtape(palier)
@@ -77,91 +88,66 @@ object GenerateurExerciceCalcul {
         }
     }
 
-    private fun plafondAddition(palier: Int) = when (palier) {
+    // Opérations posées : nombres à 3 chiffres en Difficile (programme CE1 : 245 + 437).
+    private fun plafondOperation(palier: Int) = when (palier) {
+        0 -> 20
+        1 -> 50
+        else -> 999
+    }
+
+    private fun plafondProbleme(palier: Int) = when (palier) {
         0 -> 20
         1 -> 50
         else -> 100
     }
 
-    private fun additionSansRetenue(palier: Int): ExerciceCalcul {
-        val max = plafondAddition(palier)
+    // Vrai si une colonne au moins (unités, dizaines, centaines) demande une retenue.
+    internal fun aUneRetenue(a: Int, b: Int, operateur: Char): Boolean =
+        listOf(1, 10, 100).any { rang ->
+            val chiffreA = a / rang % 10
+            val chiffreB = b / rang % 10
+            if (operateur == '+') chiffreA + chiffreB >= 10 else chiffreB > chiffreA
+        }
+
+    private fun addition(competence: CompetenceCalcul, palier: Int, avecRetenue: Boolean): ExerciceCalcul {
+        val max = plafondOperation(palier)
         while (true) {
             val a = Random.nextInt(1, max)
             val b = Random.nextInt(1, max - a + 1)
-            if (a + b <= max && (a % 10) + (b % 10) < 10) {
-                return ExerciceCalcul(CompetenceCalcul.ADDITION_SANS_RETENUE, "$a + $b = ?", a + b, a, b, '+')
+            if (aUneRetenue(a, b, '+') == avecRetenue) {
+                return ExerciceCalcul(competence, "$a + $b = ?", a + b, a, b, '+')
             }
         }
     }
 
-    private fun additionAvecRetenue(palier: Int): ExerciceCalcul {
-        val max = plafondAddition(palier).coerceAtLeast(20)
+    private fun soustraction(competence: CompetenceCalcul, palier: Int, avecRetenue: Boolean): ExerciceCalcul {
+        val max = plafondOperation(palier)
         while (true) {
-            val a = Random.nextInt(1, max)
-            val b = Random.nextInt(1, max - a + 1)
-            if (a + b <= max && (a % 10) + (b % 10) >= 10) {
-                return ExerciceCalcul(CompetenceCalcul.ADDITION_AVEC_RETENUE, "$a + $b = ?", a + b, a, b, '+')
-            }
-        }
-    }
-
-    private fun soustractionSansRetenue(palier: Int): ExerciceCalcul {
-        val max = plafondAddition(palier)
-        while (true) {
-            val a = Random.nextInt(1, max)
-            val b = Random.nextInt(0, a + 1)
-            if ((b % 10) <= (a % 10)) {
-                return ExerciceCalcul(CompetenceCalcul.SOUSTRACTION_SANS_RETENUE, "$a - $b = ?", a - b, a, b, '-')
-            }
-        }
-    }
-
-    private fun soustractionAvecRetenue(palier: Int): ExerciceCalcul {
-        val max = plafondAddition(palier).coerceAtLeast(20)
-        while (true) {
-            val a = Random.nextInt(11, max)
+            val a = Random.nextInt(2, max)
             val b = Random.nextInt(1, a)
-            if ((b % 10) > (a % 10)) {
-                return ExerciceCalcul(CompetenceCalcul.SOUSTRACTION_AVEC_RETENUE, "$a - $b = ?", a - b, a, b, '-')
+            if (aUneRetenue(a, b, '-') == avecRetenue) {
+                return ExerciceCalcul(competence, "$a - $b = ?", a - b, a, b, '-')
             }
         }
     }
 
-    private var derniereTableFacteur: Pair<Int, Int>? = null
+    private fun tables(palier: Int) = when (palier) {
+        0 -> listOf(2)
+        1 -> listOf(2, 5, 10)
+        else -> listOf(2, 3, 4, 5, 10)
+    }
 
     private fun tableMultiplication(palier: Int): ExerciceCalcul {
-        val tablesDisponibles = when (palier) {
-            0 -> listOf(2)
-            1 -> listOf(2, 5)
-            else -> listOf(2, 5, 10)
-        }
-        var table: Int
-        var facteur: Int
-        do {
-            table = tablesDisponibles.random()
-            facteur = Random.nextInt(0, 11)
-        } while (table to facteur == derniereTableFacteur)
-        derniereTableFacteur = table to facteur
+        val table = tables(palier).random()
+        val facteur = Random.nextInt(0, 11)
         return ExerciceCalcul(CompetenceCalcul.TABLES_MULTIPLICATION, "$table x $facteur = ?", table * facteur)
     }
 
     // Division CE1 = partage exact, construite à l'envers depuis les tables déjà connues
     // (dividende = diviseur × quotient) : toujours un résultat entier, jamais de reste.
-    private var derniereDivision: Pair<Int, Int>? = null
-
     private fun division(palier: Int): ExerciceCalcul {
-        val diviseurs = when (palier) {
-            0 -> listOf(2)
-            1 -> listOf(2, 5)
-            else -> listOf(2, 5, 10)
-        }
-        var diviseur: Int
-        var quotient: Int
-        do {
-            diviseur = diviseurs.random()
-            quotient = Random.nextInt(1, 11)
-        } while (diviseur to quotient == derniereDivision)
-        derniereDivision = diviseur to quotient
+        val diviseur = tables(palier).random()
+        val quotient = Random.nextInt(1, 11)
         return ExerciceCalcul(CompetenceCalcul.DIVISION, "${diviseur * quotient} ÷ $diviseur = ?", quotient)
     }
 
@@ -173,25 +159,28 @@ object GenerateurExerciceCalcul {
         Modele("Tom a %d billes. Il en gagne %d. Combien de billes a-t-il maintenant ?", false),
         Modele("Tom a %d billes. Il en perd %d. Combien lui en reste-t-il ?", true),
         Modele("Il y a %d gâteaux sur la table. On en mange %d. Combien en reste-t-il ?", true),
-        Modele("Léa avait %d images. Elle en donne %d à son frère. Combien lui en reste-t-il ?", true)
+        Modele("Léa avait %d images. Elle en donne %d à son frère. Combien lui en reste-t-il ?", true),
+        Modele("Dans un bus, il y a %d passagers. %d passagers descendent. Combien en reste-t-il ?", true),
+        Modele("Un livre a %d pages. Zoé en a déjà lu %d. Combien de pages lui reste-t-il à lire ?", true),
+        Modele("Dans une boîte, il y a %d perles rouges et %d perles bleues. Combien y a-t-il de perles en tout ?", false),
+        Modele("Le matin, la boulangère vend %d croissants. L'après-midi, elle en vend %d. Combien en a-t-elle vendu en tout ?", false)
     )
 
-    private var dernierProbleme: Modele? = null
+    private val paquetProblemes = Paquet(modelesProblemes)
 
     private fun problemeUneEtape(palier: Int): ExerciceCalcul {
-        val modele = tirerSansRepeter(modelesProblemes, dernierProbleme)
-        dernierProbleme = modele
-        val max = plafondAddition(palier)
+        val modele = paquetProblemes.tirer()
+        val max = plafondProbleme(palier)
         val a: Int
         val b: Int
         val reponse: Int
         if (modele.soustraction) {
-            a = Random.nextInt(2, max)
-            b = Random.nextInt(1, a)
+            a = Random.nextInt(3, max)
+            b = Random.nextInt(2, a)
             reponse = a - b
         } else {
-            a = Random.nextInt(1, max)
-            b = Random.nextInt(1, max - a + 1)
+            a = Random.nextInt(2, max - 1)
+            b = Random.nextInt(2, max - a + 1)
             reponse = a + b
         }
         return ExerciceCalcul(CompetenceCalcul.PROBLEMES_UNE_ETAPE, modele.texte.format(a, b), reponse)

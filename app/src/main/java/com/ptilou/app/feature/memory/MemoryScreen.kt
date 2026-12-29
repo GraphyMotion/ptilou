@@ -6,6 +6,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -24,7 +27,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import com.ptilou.app.core.ui.components.BarreSuperieure
 import com.ptilou.app.core.ui.theme.PtilouGreen
 import com.ptilou.app.core.ui.theme.PtilouOrange
-import com.ptilou.app.core.ui.theme.PtilouSurface
+import com.ptilou.app.core.ui.theme.PtilouYellow
 
 @Composable
 fun MemoryScreen(
@@ -42,7 +45,8 @@ fun MemoryScreen(
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(24.dp),
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 24.dp),
                 verticalArrangement = Arrangement.Center,
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
@@ -53,7 +57,9 @@ fun MemoryScreen(
                     modifier = Modifier.padding(top = 8.dp, bottom = 16.dp)
                 )
 
-                uiState.cartes.chunked(4).forEach { ligne ->
+                // Téléphone couché : 2 rangées de 8 tiennent en hauteur, pas 4 rangées de 4.
+                val parLigne = if (LocalConfiguration.current.screenHeightDp < 480) 8 else 4
+                uiState.cartes.chunked(parLigne).forEach { ligne ->
                     Row {
                         ligne.forEach { carte ->
                             CarteMemoryVue(
@@ -96,7 +102,7 @@ private fun CarteMemoryVue(carte: CarteMemory, onClick: () -> Unit) {
             .size(64.dp)
             .clickable(enabled = !carte.retournee && !carte.trouvee, onClick = onClick)
             .background(
-                color = if (carte.trouvee) PtilouGreen.copy(alpha = 0.35f) else PtilouSurface,
+                color = if (carte.trouvee) PtilouGreen.copy(alpha = 0.35f) else PtilouYellow.copy(alpha = 0.3f),
                 shape = RoundedCornerShape(12.dp)
             ),
         contentAlignment = Alignment.Center

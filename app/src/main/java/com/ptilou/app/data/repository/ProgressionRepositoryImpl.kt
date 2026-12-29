@@ -1,5 +1,7 @@
 package com.ptilou.app.data.repository
 
+import androidx.room.withTransaction
+import com.ptilou.app.data.local.PtilouDatabase
 import com.ptilou.app.data.local.dao.AttemptDao
 import com.ptilou.app.data.local.dao.MasteryDao
 import com.ptilou.app.data.local.entity.AttemptEntity
@@ -11,6 +13,7 @@ import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 
 class ProgressionRepositoryImpl @Inject constructor(
+    private val database: PtilouDatabase,
     private val masteryDao: MasteryDao,
     private val attemptDao: AttemptDao
 ) : ProgressionRepository {
@@ -21,7 +24,7 @@ class ProgressionRepositoryImpl @Inject constructor(
     override fun observerToutesMasteries(): Flow<List<MasteryInfo>> =
         masteryDao.observerTout().map { entities -> entities.map(::versInfo) }
 
-    override suspend fun enregistrerTentative(skillCode: String, correct: Boolean, tempsReponseMs: Long) {
+    override suspend fun enregistrerTentative(skillCode: String, correct: Boolean, tempsReponseMs: Long) = database.withTransaction {
         val actuel = masteryDao.observer(skillCode).first() ?: MasteryEntity(skillCode = skillCode)
         val nouveauScore = MasteryCalculator.miseAJourScore(actuel.score, correct)
         val nouvellesTentatives = actuel.attempts + 1

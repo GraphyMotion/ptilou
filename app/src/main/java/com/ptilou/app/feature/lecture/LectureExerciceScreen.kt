@@ -1,13 +1,10 @@
 package com.ptilou.app.feature.lecture
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
@@ -17,14 +14,16 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.ptilou.app.core.ui.components.BarreSuperieure
+import com.ptilou.app.core.ui.components.BoutonSuivant
 import com.ptilou.app.core.ui.components.ConfettiOverlay
 import com.ptilou.app.core.ui.components.JaugeSession
 import com.ptilou.app.core.ui.components.MascotteFace
+import com.ptilou.app.core.ui.components.MiseEnPageQcm
 import com.ptilou.app.core.ui.components.tailleMascotteAdaptee
 import com.ptilou.app.core.ui.theme.PtilouGreen
 import com.ptilou.app.core.ui.theme.PtilouOrange
@@ -43,14 +42,7 @@ fun LectureExerciceScreen(
         Box(modifier = Modifier.fillMaxSize()) {
             Column(modifier = Modifier.fillMaxSize()) {
                 BarreSuperieure(onRetourArriere = onRetourArriere, onRetourAccueil = onRetourAccueil, pieces = pieces)
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(horizontal = 32.dp, vertical = 8.dp)
-                        .verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.Center,
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
+                MiseEnPageQcm(question = {
                     MascotteFace(humeur = uiState.humeur, taille = tailleMascotteAdaptee())
 
                     JaugeSession(bonnesReponses = uiState.bonnesReponsesSession, modifier = Modifier.padding(top = 8.dp))
@@ -58,12 +50,14 @@ fun LectureExerciceScreen(
                     if (uiState.exercice.texte.isNotBlank()) {
                         Text(
                             text = uiState.exercice.texte,
+                            textAlign = TextAlign.Center,
                             style = MaterialTheme.typography.headlineMedium,
                             modifier = Modifier.padding(top = 16.dp)
                         )
                     }
                     Text(
                         text = uiState.exercice.question,
+                        textAlign = TextAlign.Center,
                         style = MaterialTheme.typography.titleLarge,
                         modifier = Modifier.padding(top = 8.dp)
                     )
@@ -71,7 +65,7 @@ fun LectureExerciceScreen(
                     TextButton(onClick = { viewModel.ecouter() }, modifier = Modifier.padding(bottom = 8.dp)) {
                         Text("🔊 Écouter")
                     }
-
+                }, choix = {
                     uiState.exercice.propositions.forEachIndexed { index, proposition ->
                         val estBonneReponse = index == uiState.exercice.bonneReponseIndex
                         val estSelectionnee = index == uiState.selectionIndex
@@ -103,14 +97,9 @@ fun LectureExerciceScreen(
                     }
 
                     if (uiState.aRepondu) {
-                        Button(
-                            onClick = { viewModel.exerciceSuivant() },
-                            modifier = Modifier.padding(top = 16.dp)
-                        ) {
-                            Text("Exercice suivant")
-                        }
+                        BoutonSuivant(onClick = { viewModel.exerciceSuivant() })
                     }
-                }
+                })
             }
 
             ConfettiOverlay(

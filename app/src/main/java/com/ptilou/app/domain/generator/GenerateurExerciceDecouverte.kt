@@ -1,27 +1,12 @@
 package com.ptilou.app.domain.generator
 
+import kotlin.random.Random
 import com.ptilou.app.domain.model.CompetenceDecouverte
 import com.ptilou.app.domain.model.ExerciceDecouverte
 
 // Contenu rédigé à la main (banque statique), calibré sur le programme "Questionner le
 // monde" du cycle 2 (temps, saisons, corps humain, vivant).
 object GenerateurExerciceDecouverte {
-
-    private var dernierJoursEtMois: Modele? = null
-    private var dernierSaisons: Modele? = null
-    private var dernierCorps: Modele? = null
-    private var dernierAnimaux: Modele? = null
-
-    fun genererPour(competence: CompetenceDecouverte): ExerciceDecouverte = when (competence) {
-        CompetenceDecouverte.JOURS_ET_MOIS ->
-            depuisModele(tirerSansRepeter(banqueJoursEtMois, dernierJoursEtMois).also { dernierJoursEtMois = it })
-        CompetenceDecouverte.SAISONS ->
-            depuisModele(tirerSansRepeter(banqueSaisons, dernierSaisons).also { dernierSaisons = it })
-        CompetenceDecouverte.CORPS_ET_SENS ->
-            depuisModele(tirerSansRepeter(banqueCorps, dernierCorps).also { dernierCorps = it })
-        CompetenceDecouverte.ANIMAUX_ET_VIVANT ->
-            depuisModele(tirerSansRepeter(banqueAnimaux, dernierAnimaux).also { dernierAnimaux = it })
-    }
 
     private data class Modele(
         val competence: CompetenceDecouverte,
@@ -79,7 +64,7 @@ object GenerateurExerciceDecouverte {
         question(CompetenceDecouverte.SAISONS, "Quelle saison vient juste avant l'hiver ?", "l'automne", listOf("le printemps", "l'été")),
         question(CompetenceDecouverte.SAISONS, "En quelle saison peut-il neiger ?", "l'hiver", listOf("l'été", "le printemps")),
         question(CompetenceDecouverte.SAISONS, "En quel mois commence l'été ?", "juin", listOf("janvier", "octobre")),
-        question(CompetenceDecouverte.SAISONS, "En quelle saison fait-on la rentrée des classes ?", "l'automne", listOf("l'hiver", "le printemps")),
+        question(CompetenceDecouverte.SAISONS, "En quel mois fait-on la rentrée des classes ?", "septembre", listOf("janvier", "juin")),
         question(CompetenceDecouverte.SAISONS, "Quel fruit ramasse-t-on souvent en automne ?", "la châtaigne", listOf("la cerise", "la fraise")),
         question(CompetenceDecouverte.SAISONS, "Quelle saison vient juste après l'été ?", "l'automne", listOf("l'hiver", "le printemps")),
         question(CompetenceDecouverte.SAISONS, "Que met-on quand il fait très froid ?", "un bonnet et des gants", listOf("un maillot de bain", "des sandales"))
@@ -118,4 +103,43 @@ object GenerateurExerciceDecouverte {
         question(CompetenceDecouverte.ANIMAUX_ET_VIVANT, "Combien de pattes a une araignée ?", "8", listOf("6", "4")),
         question(CompetenceDecouverte.ANIMAUX_ET_VIVANT, "Que mange la vache ?", "de l'herbe", listOf("de la viande", "des poissons"))
     )
+
+    private val paquets = mapOf(
+        CompetenceDecouverte.JOURS_ET_MOIS to Paquet(banqueJoursEtMois),
+        CompetenceDecouverte.SAISONS to Paquet(banqueSaisons),
+        CompetenceDecouverte.CORPS_ET_SENS to Paquet(banqueCorps),
+        CompetenceDecouverte.ANIMAUX_ET_VIVANT to Paquet(banqueAnimaux)
+    )
+
+    // Programme CE1 : heures entières, demi-heures et quarts d'heure.
+    private val paquetHeures = Paquet((1..12).flatMap { h -> listOf(0, 15, 30, 45).map { h to it } })
+
+    fun genererPour(competence: CompetenceDecouverte): ExerciceDecouverte =
+        if (competence == CompetenceDecouverte.LIRE_HEURE) lireHeure()
+        else depuisModele(paquets.getValue(competence).tirer())
+
+    // Mauvaises réponses = les deux erreurs courantes : l'heure d'à côté, ou les minutes mal lues.
+    private fun lireHeure(): ExerciceDecouverte {
+        val (h, m) = paquetHeures.tirer()
+        val bonne = enLettres(h, m)
+        val propositions = listOf(
+            bonne,
+            enLettres(if (Random.nextBoolean()) h % 12 + 1 else (h + 10) % 12 + 1, m),
+            enLettres(h, (listOf(0, 15, 30, 45) - m).random())
+        ).shuffled()
+        return ExerciceDecouverte(
+            CompetenceDecouverte.LIRE_HEURE, "Quelle heure est-il ?", propositions, propositions.indexOf(bonne), h to m
+        )
+    }
+
+    internal fun enLettres(h: Int, m: Int): String {
+        val heure = if (m == 45) h % 12 + 1 else h
+        val suffixe = when (m) {
+            15 -> " et quart"
+            30 -> " et demie"
+            45 -> " moins le quart"
+            else -> ""
+        }
+        return "$heure heure${if (heure > 1) "s" else ""}$suffixe"
+    }
 }

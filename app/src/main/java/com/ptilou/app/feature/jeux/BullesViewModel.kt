@@ -87,10 +87,7 @@ class BullesViewModel @Inject constructor(
 
     fun rejouer() {
         viewModelScope.launch {
-            if (credits.value > 0) {
-                gamification.consommerPartieJeu()
-                demarrer()
-            }
+            if (gamification.consommerPartieJeu()) demarrer()
         }
     }
 }
