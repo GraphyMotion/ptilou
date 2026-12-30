@@ -1,5 +1,8 @@
 package com.ptilou.app.feature.progression
 
+import com.ptilou.app.core.ui.components.focusDepart
+import com.ptilou.app.core.ui.components.FormePapier
+import com.ptilou.app.core.ui.components.ligneTele
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -72,7 +75,7 @@ fun ProgressionScreen(
                     style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.padding(top = 4.dp)
                 )
-                BoutonPapier(onClick = { porteOuverte = true }, couleur = PtilouYellow, modifier = Modifier.padding(vertical = 8.dp)) {
+                BoutonPapier(onClick = { porteOuverte = true }, couleur = PtilouYellow, modifier = Modifier.focusDepart().padding(vertical = 8.dp)) {
                     Text("👨‍👩‍👦 Espace parent")
                 }
             } }
@@ -87,7 +90,7 @@ fun ProgressionScreen(
 
 @Composable
 private fun LigneCompetence(item: CompetenceUi) {
-    Column(Modifier.fillMaxWidth().papier(graine = item.code.hashCode()).padding(16.dp)) {
+    Column(Modifier.fillMaxWidth().ligneTele(FormePapier(item.code.hashCode())).papier(graine = item.code.hashCode()).padding(16.dp)) {
             Text(text = item.libelle, style = MaterialTheme.typography.titleLarge)
             LinearProgressIndicator(
                 progress = { item.score.coerceIn(0f, 1f) },

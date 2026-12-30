@@ -1,5 +1,9 @@
 package com.ptilou.app.feature.memory
 
+import com.ptilou.app.core.ui.components.ecranBas
+import com.ptilou.app.core.ui.components.FormePapier
+import com.ptilou.app.core.ui.components.cadreFocus
+import com.ptilou.app.core.ui.components.focusDepart
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -68,7 +72,7 @@ fun MemoryScreen(
                 )
 
                 // Téléphone couché : 2 rangées de 8 tiennent en hauteur, pas 4 rangées de 4.
-                val parLigne = if (LocalConfiguration.current.screenHeightDp < 480) 8 else 4
+                val parLigne = if (ecranBas()) 8 else 4
                 val cote = ((LocalConfiguration.current.screenWidthDp - 48) / parLigne - 8).coerceAtMost(84).dp
                 uiState.cartes.chunked(parLigne).forEach { ligne ->
                     Row {
@@ -93,7 +97,10 @@ private fun CarteMemoryVue(carte: CarteMemory, cote: Dp, onClick: () -> Unit) {
         modifier = Modifier
             .padding(4.dp)
             .size(cote)
-            .clickable(enabled = !carte.retournee && !carte.trouvee, onClick = onClick)
+            .focusDepart(carte.id == 0)
+            .cadreFocus(FormePapier(carte.id))
+            // Toujours cliquable (le jeu ignore une carte déjà retournée) : désactivée, elle perdait la sélection.
+            .clickable(onClick = onClick)
             .papier(
                 if (carte.trouvee) PtilouOrange else if (carte.retournee) PtilouSurface else PtilouBlue,
                 graine = carte.id

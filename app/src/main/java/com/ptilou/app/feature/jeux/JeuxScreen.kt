@@ -1,5 +1,6 @@
 package com.ptilou.app.feature.jeux
 
+import com.ptilou.app.core.ui.components.focusDepart
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -46,7 +47,7 @@ fun JeuxScreen(
             enabled = credits > 0,
             couleur = couleur,
             graine = jeu.ordinal,
-            modifier = Modifier.width(290.dp)
+            modifier = Modifier.focusDepart(jeu == JeuPtilou.BULLES && credits > 0).width(290.dp)
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(titre, style = MaterialTheme.typography.titleLarge)

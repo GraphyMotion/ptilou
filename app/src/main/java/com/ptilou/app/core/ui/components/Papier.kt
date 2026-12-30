@@ -155,7 +155,7 @@ fun BoutonPapier(
     shape = forme,
     colors = ButtonDefaults.buttonColors(couleur, encreSur(couleur), couleurInactif, encreSur(couleurInactif)),
     contentPadding = marges,
-    modifier = modifier.heightIn(min = 52.dp),
+    modifier = modifier.heightIn(min = 52.dp).cadreFocus(forme),
     content = contenu
 )
 
@@ -167,12 +167,15 @@ fun RowScope.Touche(
     fond: Color = PtilouSurface,
     description: String = texte,
     style: TextStyle = MaterialTheme.typography.headlineSmall,
+    depart: Boolean = false,
     onClick: () -> Unit
 ) {
     Box(
         modifier = Modifier
             .weight(largeur)
             .fillMaxHeight()
+            .focusDepart(depart)
+            .cadreFocus(FormePapier(texte.hashCode()))
             .clip(FormePapier(texte.hashCode()))
             .background(fond)
             .clickable(role = Role.Button, onClick = onClick)

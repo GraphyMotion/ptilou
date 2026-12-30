@@ -1,5 +1,7 @@
 package com.ptilou.app.feature.calcul
 
+import com.ptilou.app.core.ui.components.estOk
+import com.ptilou.app.core.ui.components.estTele
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
@@ -83,8 +85,10 @@ fun CalculExerciceScreen(
     }
 
     // Focus sur l'écran entier pour recevoir les touches d'un clavier externe.
+    // Sur la télé, c'est le pavé qui le prend, et OK appuie sur la touche choisie.
+    val tele = estTele()
     val focus = remember { FocusRequester() }
-    LaunchedEffect(exercice, uiState.aRepondu) { if (!uiState.aRepondu) focus.requestFocus() }
+    LaunchedEffect(exercice, uiState.aRepondu) { if (!tele && !uiState.aRepondu) focus.requestFocus() }
 
     // La feuille suit l'argent posé ou la réponse écrite quand elle dépasse l'écran.
     val defilement = rememberScrollState()
@@ -163,7 +167,7 @@ fun CalculExerciceScreen(
             Modifier
                 .fillMaxSize()
                 .focusRequester(focus)
-                .onPreviewKeyEvent { !uiState.aRepondu && toucheExterne(it, onChiffre, onEffacer, onValider) }
+                .onPreviewKeyEvent { !uiState.aRepondu && !(tele && it.estOk()) && toucheExterne(it, onChiffre, onEffacer, onValider) }
                 .focusable()
         ) {
             if (ecranBas()) {

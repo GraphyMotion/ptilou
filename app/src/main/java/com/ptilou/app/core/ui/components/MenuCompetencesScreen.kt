@@ -10,6 +10,10 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
@@ -27,6 +31,7 @@ fun MenuCompetencesScreen(
     onRetourArriere: () -> Unit,
     pieces: Int = 0
 ) {
+    var dernier by rememberSaveable { mutableStateOf<String?>(null) }
     FondPapier {
         Column(modifier = Modifier.fillMaxSize()) {
             BarreSuperieure(onRetourArriere = onRetourArriere, onRetourAccueil = onRetourAccueil, pieces = pieces)
@@ -38,11 +43,11 @@ fun MenuCompetencesScreen(
                 item { Text(titre, style = MaterialTheme.typography.headlineMedium) }
                 items(competences, key = { it.code }) { item ->
                     BoutonPapier(
-                        onClick = { onCompetenceChoisie(item.code) },
+                        onClick = { dernier = item.code; onCompetenceChoisie(item.code) },
                         couleur = couleur,
                         graine = item.code.hashCode(),
                         marges = PaddingValues(20.dp),
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.fillMaxWidth().focusDepart(item.code == (dernier ?: competences.first().code))
                     ) {
                         Column(Modifier.weight(1f)) {
                             Text(text = item.libelle, style = MaterialTheme.typography.titleLarge)

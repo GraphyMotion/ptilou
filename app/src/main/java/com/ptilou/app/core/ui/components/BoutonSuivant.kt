@@ -10,9 +10,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
-import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.unit.dp
@@ -28,10 +26,10 @@ fun BoutonSuivant(onClick: () -> Unit) {
         Modifier
             .padding(top = 16.dp)
             .focusRequester(focus)
+            .cadreFocus(FormePapier())
             .onPreviewKeyEvent { event ->
-                val entree = event.key == Key.Enter || event.key == Key.NumPadEnter
-                if (entree && event.type == KeyEventType.KeyUp) onClick()
-                entree
+                if (event.estOk() && event.type == KeyEventType.KeyUp) onClick()
+                event.estOk()
             }
             .focusable()
     ) {

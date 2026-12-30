@@ -11,7 +11,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.foundation.focusGroup
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -24,14 +30,17 @@ import com.ptilou.app.domain.ReglesJeu
 
 // Affiché par-dessus toute l'app quand le temps du jour est écoulé. La Surface plein écran
 // bloque les touches vers les écrans dessous.
+@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun EcranFatigue(onAccorderBonus: () -> Unit) {
     var porteOuverte by remember { mutableStateOf(false) }
 
-    // Le temps peut s'écouler en pleine saisie : sans ça le clavier restait ouvert par-dessus.
-    val focus = LocalFocusManager.current
-    LaunchedEffect(Unit) { focus.clearFocus(force = true) }
+    // Prend le focus et le garde : ferme le clavier, et les flèches n'atteignent plus l'écran du dessous.
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(Unit) { focus.requestFocus() }
 
+    Box(Modifier.focusProperties { exit = { FocusRequester.Cancel } }.focusGroup()) {
+        Box(Modifier.focusRequester(focus).focusable()) {
     FondPapier {
         Column(
             modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
@@ -51,9 +60,11 @@ fun EcranFatigue(onAccorderBonus: () -> Unit) {
                 textAlign = TextAlign.Center,
                 modifier = Modifier.padding(top = 8.dp)
             )
-            BoutonPapier(onClick = { porteOuverte = true }, couleur = PtilouYellow, modifier = Modifier.padding(top = 32.dp)) {
+            BoutonPapier(onClick = { porteOuverte = true }, couleur = PtilouYellow, modifier = Modifier.focusDepart().padding(top = 32.dp)) {
                 Text("Parent : accorder ${ReglesJeu.MINUTES_BONUS} min de plus")
             }
+        }
+    }
         }
     }
 

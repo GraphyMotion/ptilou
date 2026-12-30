@@ -1,5 +1,6 @@
 package com.ptilou.app.feature.jeux
 
+import com.ptilou.app.core.ui.components.focusDepart
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -9,6 +10,15 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import kotlinx.coroutines.delay
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
@@ -23,8 +33,12 @@ fun pluriel(n: Int, mot: String) = "$n $mot${if (n > 1) "s" else ""}"
 
 @Composable
 fun FinDePartie(phrase: String, unite: String, resultat: ResultatJeu, credits: Int, onRejouer: () -> Unit) {
+    // L'enfant appuie encore vite quand la partie s'arrête : une seconde sans touches,
+    // sinon il relançait une partie ou quittait le jeu sans le vouloir.
+    var pret by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { delay(1000); pret = true }
     Column(
-        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp),
+        modifier = Modifier.fillMaxSize().onPreviewKeyEvent { !pret && it.key != Key.Back }.verticalScroll(rememberScrollState()).padding(horizontal = 24.dp),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
@@ -50,7 +64,7 @@ fun FinDePartie(phrase: String, unite: String, resultat: ResultatJeu, credits: I
                 style = MaterialTheme.typography.bodyLarge
             )
             if (credits > 0) {
-                BoutonPapier(onClick = onRejouer) { Text("Rejouer (encore ${pluriel(credits, "partie")})") }
+                BoutonPapier(onClick = onRejouer, modifier = Modifier.focusDepart()) { Text("Rejouer (encore ${pluriel(credits, "partie")})") }
             } else {
                 Text(
                     "Fais des exercices pour gagner d'autres parties.",

@@ -1,5 +1,21 @@
 package com.ptilou.app.feature.jeux
 
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.foundation.focusable
+import com.ptilou.app.core.ui.components.focusDepart
+import com.ptilou.app.core.ui.components.estOk
+import com.ptilou.app.core.ui.components.estTele
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -81,12 +97,45 @@ fun BullesScreen(
                     Text("⏱️ ${uiState.secondesRestantes} s", style = MaterialTheme.typography.titleLarge)
                 }
             }
-            BoxWithConstraints(modifier = Modifier.fillMaxSize().clipToBounds().padding(horizontal = 8.dp)) {
+            // Télécommande : ◀ ▶ choisissent une colonne, ▲ ▼ une bulle dans la colonne, OK l'éclate.
+            val tele = estTele()
+            var viseur by remember { mutableIntStateOf(1) }
+            val etat by rememberUpdatedState(uiState)
+            var choisie by remember { mutableStateOf<Long?>(null) }
+            fun colonne() = etat.bulles.filter { it.couloir == viseur && System.currentTimeMillis() - it.neeA < it.dureeMs * 0.95 }.sortedBy { it.neeA }
+            fun visee() = colonne().let { c -> c.firstOrNull { it.id == choisie } ?: c.firstOrNull() }
+            BoxWithConstraints(
+                modifier = Modifier.fillMaxSize().clipToBounds().padding(horizontal = 8.dp)
+                    .focusDepart()
+                    .onPreviewKeyEvent { event ->
+                        val sens = when (event.key) { Key.DirectionLeft -> -1; Key.DirectionRight -> 1; else -> 0 }
+                        val rang = when (event.key) { Key.DirectionUp -> -1; Key.DirectionDown -> 1; else -> 0 }
+                        if (!tele || (sens == 0 && rang == 0 && !event.estOk())) return@onPreviewKeyEvent false
+                        if (event.type == KeyEventType.KeyDown && event.nativeKeyEvent.repeatCount == 0) {
+                            if (sens != 0) {
+                                viseur = (viseur + sens).coerceIn(0, COULOIRS_BULLES - 1)
+                                choisie = null
+                            } else if (rang != 0) colonne().let { c ->
+                                choisie = c.getOrNull((c.indexOfFirst { it.id == visee()?.id } + rang).coerceIn(0, maxOf(0, c.size - 1)))?.id
+                            }
+                            else visee()?.let { viewModel.eclater(it.id) }
+                        }
+                        true
+                    }
+                    .then(if (tele) Modifier.focusable() else Modifier)
+            ) {
                 val maintenant = produceState(System.currentTimeMillis()) {
                     while (true) withFrameMillis { value = System.currentTimeMillis() }
                 }
                 val largeur = constraints.maxWidth.toFloat() / COULOIRS_BULLES
                 val hauteur = constraints.maxHeight
+                val idVise by remember { derivedStateOf { maintenant.value; if (tele) visee()?.id else null } }
+                if (tele) {
+                    Box(
+                        Modifier.offset { IntOffset((largeur * viseur).roundToInt(), 0) }
+                            .size(maxWidth / COULOIRS_BULLES, maxHeight).background(PtilouSurface.copy(alpha = 0.35f))
+                    )
+                }
                 uiState.bulles.forEach { bulle ->
                     key(bulle.id) {
                         Box(
@@ -102,13 +151,14 @@ fun BullesScreen(
                                 .size(TAILLE_BULLE)
                                 .clip(CircleShape)
                                 .background(couleursBulles[bulle.couleur])
-                                .border(3.dp, PtilouSurface, CircleShape)
+                                .border(if (bulle.id == idVise) 6.dp else 3.dp, if (bulle.id == idVise) PtilouTextDark else PtilouSurface, CircleShape)
+                                .focusProperties { canFocus = !tele }
                                 .clickable { viewModel.eclater(bulle.id) },
                             contentAlignment = Alignment.Center
                         ) { Text(bulle.texte, style = MaterialTheme.typography.titleLarge, color = PtilouTextDark, maxLines = 1) }
                     }
                 }
-                uiState.message?.let {
+                (uiState.message ?: "Flèches pour viser, OK pour éclater".takeIf { tele && uiState.score == 0 })?.let {
                     Text(
                         it,
                         style = MaterialTheme.typography.titleLarge,

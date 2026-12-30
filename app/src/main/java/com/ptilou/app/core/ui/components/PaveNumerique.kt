@@ -21,7 +21,7 @@ fun PaveNumerique(onChiffre: (Char) -> Unit, onEffacer: () -> Unit, onValider: (
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         listOf("123", "456", "789").forEach { rangee ->
             Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                rangee.forEach { Touche("$it") { onChiffre(it) } }
+                rangee.forEach { Touche("$it", depart = it == '5') { onChiffre(it) } }
             }
         }
         Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp)) {

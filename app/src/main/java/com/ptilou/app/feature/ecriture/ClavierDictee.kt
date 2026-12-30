@@ -42,7 +42,7 @@ fun ClavierDictee(onLettre: (Char) -> Unit, onEffacer: () -> Unit, onValider: ()
         ) {
             RANGEES.forEach { rangee ->
                 Row(Modifier.height(hauteur), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    rangee.forEach { Touche("$it", style = lettre) { onLettre(it) } }
+                    rangee.forEach { Touche("$it", style = lettre, depart = it == 'g') { onLettre(it) } }
                 }
             }
             Row(Modifier.height(hauteur), horizontalArrangement = Arrangement.spacedBy(4.dp)) {

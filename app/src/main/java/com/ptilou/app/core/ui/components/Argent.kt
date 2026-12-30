@@ -82,7 +82,7 @@ fun PaveMonnaie(onPoser: (Int) -> Unit, onEffacer: () -> Unit, onValider: () -> 
             Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 rangee.forEach { valeur ->
                     Box(
-                        Modifier.weight(1f).fillMaxHeight().papier(graine = valeur)
+                        Modifier.weight(1f).fillMaxHeight().focusDepart(valeur == 1).cadreFocus(FormePapier(valeur)).papier(graine = valeur)
                             .clickable(role = Role.Button) { onPoser(valeur) },
                         contentAlignment = Alignment.Center
                     ) { Euro(valeur) }

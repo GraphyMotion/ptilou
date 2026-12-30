@@ -1,5 +1,8 @@
 package com.ptilou.app.feature.parent
 
+import com.ptilou.app.core.ui.components.cadreFocus
+import com.ptilou.app.core.ui.components.FormePapier
+import com.ptilou.app.core.ui.components.ligneTele
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -68,7 +71,7 @@ fun ParentScreen(
                                 Text("Installer")
                             }
                         is EtatMaj.Erreur, EtatMaj.AJour ->
-                            TextButton(onClick = { viewModel.verifierMaj() }) { Text("Vérifier") }
+                            TextButton(onClick = { viewModel.verifierMaj() }, modifier = Modifier.cadreFocus(FormePapier())) { Text("Vérifier") }
                         else -> Unit
                     }
                 }
@@ -104,7 +107,7 @@ fun ParentScreen(
             } }
 
                 items(uiState.lignes, key = { it.libelle }) { ligne ->
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp).ligneTele(FormePapier()).padding(horizontal = 10.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                         Text(ligne.libelle, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
                         Text(
                             text = if (ligne.tentatives == 0) "jamais pratiquée"

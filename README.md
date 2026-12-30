@@ -8,6 +8,7 @@ Application Android éducative et gratuite pour les enfants de **CE1** (7-8 ans)
 - **Lecture** : compter les syllabes (avec lecture du mot à voix haute), reconnaître l'orthographe d'un mot, comprendre une phrase.
 - **Écriture** : vraies dictées (le mot est lu par la synthèse vocale, jamais affiché, avec une phrase d'exemple pour les homophones), clavier AZERTY intégré avec accents et sans suggestions, mots fréquents et mots-outils.
 - **Découverte du monde** : jours et mois, saisons, corps et sens, animaux et vivant, lire l'heure (heures, demies, quarts).
+- **Télé** : toute l’appli se pilote à la télécommande (flèches, OK, Retour) sur Android TV.
 
 ## Motivation et cadre
 

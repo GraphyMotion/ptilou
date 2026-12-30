@@ -24,8 +24,11 @@ import com.ptilou.app.core.ui.theme.PtilouRed
 import com.ptilou.app.core.ui.theme.PtilouSurface
 import com.ptilou.app.core.ui.theme.PtilouYellow
 
+// Écran large et peu haut : téléphone couché, ou télé (960 × 540 dp).
 @Composable
-fun ecranBas(): Boolean = LocalConfiguration.current.screenHeightDp < 480
+fun ecranBas(): Boolean = LocalConfiguration.current.run {
+    screenHeightDp < 480 || (screenHeightDp < 600 && screenWidthDp > screenHeightDp)
+}
 
 // Question puis choix, l'un sous l'autre. Téléphone couché : question à gauche, choix à
 // droite, sinon il fallait défiler pour voir les réponses.
@@ -75,7 +78,7 @@ fun ChoixQcm(propositions: List<String>, bonneReponse: Int, selection: Int?, aRe
             couleur = PtilouYellow,
             couleurInactif = if (juste) PtilouGreen else if (faux) PtilouRed else PtilouSurface,
             graine = index + 10,
-            modifier = Modifier.padding(vertical = 5.dp).widthIn(max = 640.dp).fillMaxWidth()
+            modifier = Modifier.focusDepart(index == 0 && !aRepondu, propositions).padding(vertical = 5.dp).widthIn(max = 640.dp).fillMaxWidth()
         ) {
             Text(
                 (if (juste) "✓ " else if (faux) "✗ " else "") + proposition,

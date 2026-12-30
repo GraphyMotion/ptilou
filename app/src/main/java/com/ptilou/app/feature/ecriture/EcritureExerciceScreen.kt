@@ -1,5 +1,9 @@
 package com.ptilou.app.feature.ecriture
 
+import androidx.compose.ui.input.key.utf16CodePoint
+import androidx.compose.ui.focus.focusProperties
+import com.ptilou.app.core.ui.components.ecranBas
+import com.ptilou.app.core.ui.components.estTele
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -80,9 +84,12 @@ fun EcritureExerciceScreen(
 
     val hauteurEcran = LocalConfiguration.current.screenHeightDp
     val avecClavier = !uiState.aRepondu
+    // Télé : le champ retenait les flèches ; la sélection se déplace sur les touches de Ptilou.
+    val tele = estTele()
+    val couche = ecranBas()
 
     LaunchedEffect(uiState.exercice, uiState.tentativesEchouees, hauteurEcran) {
-        focusRequester.requestFocus()
+        if (!tele) focusRequester.requestFocus()
     }
 
     val champ: @Composable () -> Unit = {
@@ -103,6 +110,7 @@ fun EcritureExerciceScreen(
                 keyboardActions = KeyboardActions(onDone = { validerSaisie() }),
                 modifier = Modifier
                     .width(260.dp)
+                    .focusProperties { canFocus = !tele }
                     .focusRequester(focusRequester)
                     .onPreviewKeyEvent { event ->
                         val entree = event.key == Key.Enter || event.key == Key.NumPadEnter
@@ -114,7 +122,19 @@ fun EcritureExerciceScreen(
     }
 
     FondPapier(colline = false) {
-        Box(modifier = Modifier.fillMaxSize()) {
+        Box(
+            Modifier.fillMaxSize().onPreviewKeyEvent { event ->
+                // Clavier branché sur la télé : le champ n'a pas le focus, on écrit pour lui.
+                val lettre = event.utf16CodePoint.toChar()
+                if (!tele || uiState.aRepondu || event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                when {
+                    lettre.isLetter() || lettre == '\'' -> ecrire(saisie.text + lettre)
+                    event.key == Key.Backspace -> ecrire(saisie.text.dropLast(1))
+                    else -> return@onPreviewKeyEvent false
+                }
+                true
+            }
+        ) {
             Column(modifier = Modifier.fillMaxSize()) {
                 // Le clavier prend 220 dp : on retire le décoratif selon la hauteur qui reste.
                 if (!avecClavier || hauteurEcran >= 480) {
@@ -129,7 +149,7 @@ fun EcritureExerciceScreen(
                     verticalArrangement = Arrangement.Center,
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    if (avecClavier && hauteurEcran < 480) {
+                    if (avecClavier && couche) {
                         // Téléphone couché : le clavier ne laisse la place que pour l'essentiel.
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                             BoutonPapier(onClick = { viewModel.ecouter() }, couleur = PtilouYellow) { Text("🔊 Écouter") }

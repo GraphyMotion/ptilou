@@ -1,5 +1,8 @@
 package com.ptilou.app.feature.garderobe
 
+import com.ptilou.app.core.ui.components.FormePapier
+import com.ptilou.app.core.ui.components.cadreFocus
+import com.ptilou.app.core.ui.components.focusDepart
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -61,13 +64,13 @@ fun GarderobeScreen(
                 )
             },
             confirmButton = {
-                BoutonPapier(onClick = {
+                BoutonPapier(modifier = Modifier.focusDepart(), onClick = {
                     if (manque <= 0) viewModel.acheter(accessoire)
                     aAcheter = null
                 }) { Text(if (manque > 0) "D'accord" else "Oui, j'achète !") }
             },
             dismissButton = {
-                if (manque <= 0) TextButton(onClick = { aAcheter = null }) { Text("Non") }
+                if (manque <= 0) TextButton(onClick = { aAcheter = null }, modifier = Modifier.cadreFocus(FormePapier())) { Text("Non") }
             }
         )
     }
@@ -88,7 +91,7 @@ fun GarderobeScreen(
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 items(uiState.accessoires, key = { it.accessoire.id }) { etat ->
-                    CarteAccessoire(etat, onClick = {
+                    CarteAccessoire(etat, Modifier.focusDepart(etat.accessoire == uiState.accessoires.first().accessoire), onClick = {
                         if (etat.possede) viewModel.basculerEquipement(etat) else aAcheter = etat.accessoire
                     })
                 }
@@ -98,12 +101,12 @@ fun GarderobeScreen(
 }
 
 @Composable
-private fun CarteAccessoire(etat: EtatAccessoire, onClick: () -> Unit) {
+private fun CarteAccessoire(etat: EtatAccessoire, modifier: Modifier, onClick: () -> Unit) {
     BoutonPapier(
         onClick = onClick,
         couleur = if (etat.equipe) PtilouGreen else PtilouSurface,
         graine = etat.accessoire.ordinal,
-        modifier = Modifier.fillMaxWidth()
+        modifier = modifier.fillMaxWidth()
     ) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
                 Text(etat.accessoire.emoji, fontSize = 32.sp)

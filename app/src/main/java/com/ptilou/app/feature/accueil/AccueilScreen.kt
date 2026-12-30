@@ -21,7 +21,16 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import com.ptilou.app.core.ui.components.cadreFocus
+import com.ptilou.app.core.ui.components.flechesSortent
+import com.ptilou.app.core.ui.components.focusDepart
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -67,7 +76,7 @@ import com.ptilou.app.domain.model.CompetenceDecouverte
 import com.ptilou.app.domain.model.CompetenceEcriture
 import com.ptilou.app.domain.model.CompetenceLecture
 
-private class Matiere(val nom: String, val couleur: Color, val pousses: List<Pousse>, val ouvrir: () -> Unit)
+private class Matiere(val nom: String, val couleur: Color, val pousses: List<Pousse>, val ouvrir: () -> Unit, val depart: Boolean)
 
 private val HIBOU = 132.dp
 private val FEUILLE = 88.dp
@@ -92,6 +101,12 @@ fun AccueilScreen(
     var afficherDialoguePrenom by remember { mutableStateOf(false) }
     var brouillonPrenom by remember { mutableStateOf("") }
 
+    fun validerPrenom() {
+        if (brouillonPrenom.isBlank()) return
+        viewModel.enregistrerPrenom(brouillonPrenom.trim())
+        afficherDialoguePrenom = false
+    }
+
     LaunchedEffect(prenom) {
         if (prenom?.isBlank() == true) afficherDialoguePrenom = true
     }
@@ -99,11 +114,14 @@ fun AccueilScreen(
     val masteries by viewModel.masteries.collectAsStateWithLifecycle()
     fun pousses(codes: List<String>) = codes.map { pousseDe(masteries[it]?.score ?: 0f) }
 
+    // Télé : au retour d'une matière, la sélection revient sur sa feuille.
+    var derniere by rememberSaveable { mutableStateOf("Calcul") }
+
     val matieres = listOf(
-        Matiere("Calcul", PtilouRed, pousses(CompetenceCalcul.entries.map { it.code }), onOuvrirCalcul),
-        Matiere("Lecture", PtilouBlue, pousses(CompetenceLecture.entries.map { it.code }), onOuvrirLecture),
-        Matiere("Découverte", PtilouViolet, pousses(CompetenceDecouverte.entries.map { it.code }), onOuvrirDecouverte),
-        Matiere("Écriture", PtilouGreen, pousses(CompetenceEcriture.entries.map { it.code }), onOuvrirEcriture)
+        Matiere("Calcul", PtilouRed, pousses(CompetenceCalcul.entries.map { it.code }), { derniere = "Calcul"; onOuvrirCalcul() }, depart = derniere == "Calcul"),
+        Matiere("Lecture", PtilouBlue, pousses(CompetenceLecture.entries.map { it.code }), { derniere = "Lecture"; onOuvrirLecture() }, depart = derniere == "Lecture"),
+        Matiere("Découverte", PtilouViolet, pousses(CompetenceDecouverte.entries.map { it.code }), { derniere = "Découverte"; onOuvrirDecouverte() }, depart = derniere == "Découverte"),
+        Matiere("Écriture", PtilouGreen, pousses(CompetenceEcriture.entries.map { it.code }), { derniere = "Écriture"; onOuvrirEcriture() }, depart = derniere == "Écriture")
     )
     val boutons: @Composable () -> Unit = {
         Boutons(
@@ -138,7 +156,7 @@ fun AccueilScreen(
                             brouillonPrenom = prenom.orEmpty()
                             afficherDialoguePrenom = true
                         },
-                        modifier = Modifier.semantics { contentDescription = "Changer le prénom" }
+                        modifier = Modifier.cadreFocus(CircleShape).semantics { contentDescription = "Changer le prénom" }
                     ) { Text("✏️") }
                 }
                 Pieces(pieces)
@@ -171,15 +189,15 @@ fun AccueilScreen(
                     value = brouillonPrenom,
                     onValueChange = { brouillonPrenom = it },
                     singleLine = true,
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { validerPrenom() }),
+                    modifier = Modifier.flechesSortent(),
                     label = { Text("Prénom") }
                 )
             },
             confirmButton = {
                 BoutonPapier(
-                    onClick = {
-                        viewModel.enregistrerPrenom(brouillonPrenom.trim())
-                        afficherDialoguePrenom = false
-                    },
+                    onClick = { validerPrenom() },
                     enabled = brouillonPrenom.isNotBlank()
                 ) {
                     Text("Valider")
@@ -256,6 +274,7 @@ private fun Feuille(matiere: Matiere, tigeADroite: Boolean, modifier: Modifier) 
     marges = PaddingValues(0.dp),
     modifier = modifier
         .height(FEUILLE)
+        .focusDepart(matiere.depart)
         .fleurir(if (tigeADroite) FeuilleGauche else FeuilleDroite, matiere.pousses)
         .semantics { stateDescription = "${matiere.pousses.count { it == Pousse.FLEUR }} fleurs sur ${matiere.pousses.size}" }
 ) {

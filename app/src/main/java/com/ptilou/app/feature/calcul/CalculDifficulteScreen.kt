@@ -1,5 +1,6 @@
 package com.ptilou.app.feature.calcul
 
+import com.ptilou.app.core.ui.components.focusDepart
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -56,7 +57,7 @@ fun CalculDifficulteScreen(
                     horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterHorizontally),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    BoutonPapier(onClick = { onNiveauChoisi(0) }, couleur = PtilouGreen) { Text("Facile · 🪙 x1") }
+                    BoutonPapier(onClick = { onNiveauChoisi(0) }, modifier = Modifier.focusDepart(), couleur = PtilouGreen) { Text("Facile · 🪙 x1") }
                     BoutonPapier(onClick = { onNiveauChoisi(1) }, couleur = PtilouYellow) { Text("Moyen · 🪙 x2") }
                     BoutonPapier(onClick = { onNiveauChoisi(2) }) { Text("Difficile · 🪙 x3") }
                 }
