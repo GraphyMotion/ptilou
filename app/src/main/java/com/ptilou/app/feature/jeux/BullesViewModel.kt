@@ -3,7 +3,11 @@ package com.ptilou.app.feature.jeux
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.ptilou.app.core.audio.SoundEffects
+import com.ptilou.app.data.local.PtilouPreferences
 import com.ptilou.app.data.repository.GamificationRepository
+import com.ptilou.app.domain.JeuPtilou
+import com.ptilou.app.domain.ResultatJeu
+import com.ptilou.app.domain.generator.consignesBulles
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -17,24 +21,53 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 import kotlin.random.Random
 
-// x et y en fraction (0..1) de la zone de jeu : l'écran calcule la position réelle.
-data class Bulle(val id: Long, val x: Float, val y: Float, val couleur: Int, val neeA: Long)
-
-data class BullesUiState(
-    val bulles: List<Bulle> = emptyList(),
-    val score: Int = 0,
-    val secondesRestantes: Int = DUREE_PARTIE_S,
-    val termine: Boolean = false
+// Monte dans son couloir, du bas vers le haut, en [dureeMs].
+data class Bulle(
+    val id: Long, val couloir: Int, val couleur: Int, val neeA: Long, val dureeMs: Long,
+    val texte: String, val bonne: Boolean
 )
 
-private const val DUREE_PARTIE_S = 30
-private const val DUREE_VIE_BULLE_MS = 2200L
-private const val INTERVALLE_APPARITION_MS = 650L
+data class BullesUiState(
+    val consigne: String = "",
+    val bulles: List<Bulle> = emptyList(),
+    val score: Int = 0,
+    val serie: Int = 0,
+    val message: String? = null,
+    val bonusS: Int = 0,
+    val secondesRestantes: Int = DUREE_PARTIE_S,
+    val resultat: ResultatJeu? = null
+)
 
-// Jeu de détente : pas de pièces à gagner, comme le Mémory.
+internal fun BullesUiState.apresToucher(bulle: Bulle): BullesUiState {
+    if (!bulle.bonne) {
+        return copy(
+            bulles = bulles - bulle, score = (score - 1).coerceAtLeast(0), serie = 0, message = "Oups, pas ${bulle.texte} !"
+        )
+    }
+    val bonus = serie + 1 == SERIE_BONUS && bonusS < BONUS_MAX_S
+    return copy(
+        bulles = bulles - bulle,
+        score = score + 1,
+        serie = (serie + 1) % SERIE_BONUS,
+        bonusS = bonusS + if (bonus) SECONDES_BONUS else 0,
+        message = if (bonus) "Super série : + $SECONDES_BONUS secondes !" else null
+    )
+}
+
+const val COULOIRS_BULLES = 4
+const val SERIE_BONUS = 5
+private const val SECONDES_BONUS = 3
+private const val BONUS_MAX_S = 30
+private const val DUREE_PARTIE_S = 45
+private const val DUREE_CONSIGNE_MS = 15_000L
+private const val INTERVALLE_APPARITION_MS = 750L
+
+// Éclater les bulles qui suivent la consigne. Cinq bonnes de suite rallongent la partie ;
+// une erreur retire un point, sinon taper partout suffirait à gagner.
 @HiltViewModel
 class BullesViewModel @Inject constructor(
-    private val gamification: GamificationRepository
+    private val gamification: GamificationRepository,
+    private val preferences: PtilouPreferences
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(BullesUiState())
@@ -57,32 +90,52 @@ class BullesViewModel @Inject constructor(
         partie?.cancel()
         _uiState.value = BullesUiState()
         partie = viewModelScope.launch {
+            val consignes = consignesBulles()
             val debut = System.currentTimeMillis()
+            var recents = emptyList<Int>()
             while (true) {
                 val maintenant = System.currentTimeMillis()
-                val restant = DUREE_PARTIE_S - ((maintenant - debut) / 1000).toInt()
-                if (restant <= 0) {
-                    _uiState.update { it.copy(bulles = emptyList(), secondesRestantes = 0, termine = true) }
-                    SoundEffects.jouerRecompense()
-                    break
-                }
-                val nouvelle = Bulle(prochainId++, Random.nextFloat(), Random.nextFloat(), Random.nextInt(5), maintenant)
+                val ecoule = maintenant - debut
+                val restant = DUREE_PARTIE_S + _uiState.value.bonusS - (ecoule / 1000).toInt()
+                if (restant <= 0) break
+                val consigne = consignes[(ecoule / DUREE_CONSIGNE_MS).toInt() % consignes.size]
+                // Jamais un des deux derniers couloirs : les bulles ne se recouvrent pas.
+                val couloir = ((0 until COULOIRS_BULLES) - recents.toSet()).random()
+                recents = (recents + couloir).takeLast(2)
+                val bonne = Random.nextBoolean()
+                val nouvelle = Bulle(
+                    prochainId++, couloir, Random.nextInt(5), maintenant,
+                    // De plus en plus vite : 6 s pour traverser l'écran au début, 4 s à la fin.
+                    dureeMs = (6000 - ecoule / 25).coerceAtLeast(4000),
+                    texte = consigne.bulle(bonne).first, bonne = bonne
+                )
                 _uiState.update { etat ->
+                    val change = etat.consigne != consigne.texte
                     etat.copy(
-                        bulles = etat.bulles.filter { maintenant - it.neeA < DUREE_VIE_BULLE_MS } + nouvelle,
+                        consigne = consigne.texte,
+                        // Nouvelle règle : on repart d'un ciel vide, sinon les anciennes bulles piègent.
+                        bulles = (if (change) emptyList() else etat.bulles.filter { maintenant - it.neeA < it.dureeMs }) + nouvelle,
                         secondesRestantes = restant
                     )
                 }
                 delay(INTERVALLE_APPARITION_MS)
             }
+            SoundEffects.jouerRecompense()
+            val resultat = preferences.terminerPartie(JeuPtilou.BULLES, _uiState.value.score)
+            _uiState.update { it.copy(bulles = emptyList(), secondesRestantes = 0, resultat = resultat) }
         }
     }
 
     fun eclater(id: Long) {
-        val etat = _uiState.value
-        if (etat.termine || etat.bulles.none { it.id == id }) return
-        SoundEffects.jouerBulle()
-        _uiState.update { it.copy(bulles = it.bulles.filterNot { b -> b.id == id }, score = it.score + 1) }
+        val avant = _uiState.value
+        val bulle = avant.bulles.find { it.id == id } ?: return
+        val apres = avant.apresToucher(bulle)
+        _uiState.value = apres
+        when {
+            !bulle.bonne -> SoundEffects.jouerEncouragement()
+            apres.bonusS > avant.bonusS -> SoundEffects.jouerBonneReponse()
+            else -> SoundEffects.jouerBulle()
+        }
     }
 
     fun rejouer() {

@@ -12,5 +12,7 @@ data class ExerciceCalcul(
     val operateur: Char? = null,
     // « La monnaie » : pièces et billets montrés (en euros), ou somme à poser soi-même.
     val argent: List<Int> = emptyList(),
-    val aPayer: Boolean = false
+    val aPayer: Boolean = false,
+    // Double en Facile : le domino à dessiner, avec ce nombre de points de chaque côté.
+    val domino: Int? = null
 )

@@ -20,17 +20,20 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.ptilou.app.core.ui.components.BarreSuperieure
-import com.ptilou.app.core.ui.components.BoutonPapier
 import com.ptilou.app.core.ui.components.FondPapier
 import com.ptilou.app.core.ui.components.papier
 import com.ptilou.app.core.ui.theme.PtilouSurface
 import com.ptilou.app.core.ui.theme.PtilouBlue
 import com.ptilou.app.core.ui.theme.PtilouOrange
-import com.ptilou.app.core.ui.theme.PtilouOrangeDark
 import com.ptilou.app.core.ui.theme.PtilouTextDark
+import com.ptilou.app.domain.JeuPtilou
+import com.ptilou.app.feature.jeux.FinDePartie
+import com.ptilou.app.feature.jeux.pluriel
 
 @Composable
 fun MemoryScreen(
@@ -45,6 +48,10 @@ fun MemoryScreen(
     FondPapier {
         Column(modifier = Modifier.fillMaxSize()) {
             BarreSuperieure(onRetourArriere = onRetourArriere, onRetourAccueil = onRetourAccueil, pieces = pieces)
+            uiState.resultat?.let {
+                FinDePartie("Toutes les paires en ${pluriel(it.score, "essai")} !", "essai", it, creditsJeu, viewModel::rejouer)
+                return@Column
+            }
             Column(
                 modifier = Modifier
                     .fillMaxSize()
@@ -53,56 +60,39 @@ fun MemoryScreen(
                 verticalArrangement = Arrangement.Center,
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Text(text = "Jeu de Ptilou : Mémory", style = MaterialTheme.typography.headlineMedium)
+                Text(text = if (viewModel.jeu == JeuPtilou.MEMORY_CALCULS) "Trouve le calcul et son résultat" else "Trouve les images pareilles", style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
                 Text(
-                    text = "${uiState.pairesTrouvees} / ${uiState.cartes.size / 2} paires trouvées",
+                    text = "${uiState.pairesTrouvees} / ${uiState.cartes.size / 2} paires · ${pluriel(uiState.essais, "essai")}",
                     style = MaterialTheme.typography.titleLarge,
                     modifier = Modifier.padding(top = 8.dp, bottom = 16.dp)
                 )
 
                 // Téléphone couché : 2 rangées de 8 tiennent en hauteur, pas 4 rangées de 4.
                 val parLigne = if (LocalConfiguration.current.screenHeightDp < 480) 8 else 4
+                val cote = ((LocalConfiguration.current.screenWidthDp - 48) / parLigne - 8).coerceAtMost(84).dp
                 uiState.cartes.chunked(parLigne).forEach { ligne ->
                     Row {
                         ligne.forEach { carte ->
                             CarteMemoryVue(
                                 carte = carte,
+                                cote = cote,
                                 onClick = { viewModel.retournerCarte(carte.id) }
                             )
                         }
                     }
                 }
 
-                if (uiState.jeuTermine) {
-                    Text(
-                        text = "Bravo, tu as trouvé toutes les paires ! 🎉",
-                        color = PtilouOrangeDark,
-                        style = MaterialTheme.typography.titleLarge,
-                        modifier = Modifier.padding(top = 16.dp)
-                    )
-                    if (creditsJeu > 0) {
-                        BoutonPapier(onClick = { viewModel.rejouer() }, modifier = Modifier.padding(top = 8.dp)) {
-                            Text("Rejouer ($creditsJeu partie${if (creditsJeu > 1) "s" else ""} restante${if (creditsJeu > 1) "s" else ""})")
-                        }
-                    } else {
-                        Text(
-                            text = "Tu as utilisé tes parties ! Continue à faire des exercices pour en débloquer d'autres.",
-                            style = MaterialTheme.typography.bodyLarge,
-                            modifier = Modifier.padding(top = 8.dp)
-                        )
-                    }
-                }
             }
         }
     }
 }
 
 @Composable
-private fun CarteMemoryVue(carte: CarteMemory, onClick: () -> Unit) {
+private fun CarteMemoryVue(carte: CarteMemory, cote: Dp, onClick: () -> Unit) {
     Box(
         modifier = Modifier
             .padding(4.dp)
-            .size(64.dp)
+            .size(cote)
             .clickable(enabled = !carte.retournee && !carte.trouvee, onClick = onClick)
             .papier(
                 if (carte.trouvee) PtilouOrange else if (carte.retournee) PtilouSurface else PtilouBlue,
@@ -113,7 +103,11 @@ private fun CarteMemoryVue(carte: CarteMemory, onClick: () -> Unit) {
         Text(
             text = if (carte.retournee || carte.trouvee) carte.symbole else "?",
             color = if (carte.retournee || carte.trouvee) PtilouTextDark else PtilouSurface,
-            style = MaterialTheme.typography.headlineMedium
+            // « 10×5 » doit tenir sur la carte.
+            style = if (carte.symbole.length > 2 && (carte.retournee || carte.trouvee) && carte.symbole[0].isDigit()) {
+                MaterialTheme.typography.titleLarge
+            } else MaterialTheme.typography.headlineMedium,
+            maxLines = 1
         )
     }
 }

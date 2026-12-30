@@ -1,6 +1,7 @@
 package com.ptilou.app.feature.jeux
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -19,22 +20,29 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.ptilou.app.core.ui.components.BarreSuperieure
-import com.ptilou.app.core.ui.components.BoutonPapier
+import com.ptilou.app.core.ui.components.Etoiles
 import com.ptilou.app.core.ui.components.FondPapier
-import com.ptilou.app.core.ui.components.BoutonPapier
-import com.ptilou.app.core.ui.components.FondPapier
-import com.ptilou.app.core.ui.theme.PtilouBlue
-import com.ptilou.app.core.ui.theme.PtilouGreen
+import com.ptilou.app.core.ui.components.papier
 import com.ptilou.app.core.ui.theme.PtilouOrange
-import com.ptilou.app.core.ui.theme.PtilouRed
+import com.ptilou.app.core.ui.theme.PtilouSurface
+import com.ptilou.app.core.ui.theme.PtilouTextDark
 import com.ptilou.app.core.ui.theme.PtilouYellow
+import kotlin.math.roundToInt
 
-private val couleursBulles = listOf(PtilouOrange, PtilouBlue, PtilouGreen, PtilouYellow, PtilouRed)
+// Teintes claires : le nombre se lit en foncé sur toutes.
+private val couleursBulles = listOf(PtilouOrange, Color(0xFF8CC4EE), Color(0xFFA5D86E), PtilouYellow, Color(0xFFF7A8B8))
 private val TAILLE_BULLE = 76.dp
 
 @Composable
@@ -50,49 +58,62 @@ fun BullesScreen(
     FondPapier {
         Column(modifier = Modifier.fillMaxSize()) {
             BarreSuperieure(onRetourArriere = onRetourArriere, onRetourAccueil = onRetourAccueil, pieces = pieces)
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Text("🫧 ${uiState.score} bulles", style = MaterialTheme.typography.titleLarge)
-                Text("⏱️ ${uiState.secondesRestantes} s", style = MaterialTheme.typography.titleLarge)
+            uiState.resultat?.let {
+                FinDePartie("${pluriel(it.score, "point")} !", "point", it, credits, viewModel::rejouer)
+                return@Column
             }
-
-            if (uiState.termine) {
-                Column(
-                    modifier = Modifier.fillMaxSize(),
-                    verticalArrangement = Arrangement.Center,
-                    horizontalAlignment = Alignment.CenterHorizontally
+            Column(
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp).papier(graine = 9).padding(horizontal = 16.dp, vertical = 8.dp)
+            ) {
+                Text(
+                    "Éclate ${uiState.consigne}",
+                    style = MaterialTheme.typography.headlineSmall,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Row(
+                    Modifier.fillMaxWidth().padding(top = 4.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("Bravo, ${uiState.score} bulles éclatées ! 🎉", style = MaterialTheme.typography.headlineMedium)
-                    if (credits > 0) {
-                        BoutonPapier(onClick = { viewModel.rejouer() }, modifier = Modifier.padding(top = 16.dp)) {
-                            Text("Rejouer ($credits partie${if (credits > 1) "s" else ""} restante${if (credits > 1) "s" else ""})")
-                        }
-                    } else {
-                        Text(
-                            "Tu as utilisé tes parties ! Continue à faire des exercices pour en débloquer d'autres.",
-                            style = MaterialTheme.typography.bodyLarge,
-                            modifier = Modifier.padding(top = 16.dp)
-                        )
+                    Text("🫧 ${uiState.score}", style = MaterialTheme.typography.titleLarge)
+                    Etoiles(uiState.serie, SERIE_BONUS, taille = 22.dp)
+                    Text("⏱️ ${uiState.secondesRestantes} s", style = MaterialTheme.typography.titleLarge)
+                }
+            }
+            BoxWithConstraints(modifier = Modifier.fillMaxSize().clipToBounds().padding(horizontal = 8.dp)) {
+                val maintenant = produceState(System.currentTimeMillis()) {
+                    while (true) withFrameMillis { value = System.currentTimeMillis() }
+                }
+                val largeur = constraints.maxWidth.toFloat() / COULOIRS_BULLES
+                val hauteur = constraints.maxHeight
+                uiState.bulles.forEach { bulle ->
+                    key(bulle.id) {
+                        Box(
+                            modifier = Modifier
+                                .offset {
+                                    val taille = TAILLE_BULLE.toPx()
+                                    val avance = (maintenant.value - bulle.neeA).toFloat() / bulle.dureeMs
+                                    IntOffset(
+                                        (largeur * bulle.couloir + (largeur - taille) / 2).roundToInt(),
+                                        (hauteur - avance * (hauteur + taille)).roundToInt()
+                                    )
+                                }
+                                .size(TAILLE_BULLE)
+                                .clip(CircleShape)
+                                .background(couleursBulles[bulle.couleur])
+                                .border(3.dp, PtilouSurface, CircleShape)
+                                .clickable { viewModel.eclater(bulle.id) },
+                            contentAlignment = Alignment.Center
+                        ) { Text(bulle.texte, style = MaterialTheme.typography.titleLarge, color = PtilouTextDark, maxLines = 1) }
                     }
                 }
-            } else {
-                BoxWithConstraints(modifier = Modifier.fillMaxSize().padding(16.dp)) {
-                    uiState.bulles.forEach { bulle ->
-                        key(bulle.id) {
-                            Box(
-                                modifier = Modifier
-                                    .offset(
-                                        x = (maxWidth - TAILLE_BULLE) * bulle.x,
-                                        y = (maxHeight - TAILLE_BULLE) * bulle.y
-                                    )
-                                    .size(TAILLE_BULLE)
-                                    .background(couleursBulles[bulle.couleur], CircleShape)
-                                    .clickable { viewModel.eclater(bulle.id) }
-                            )
-                        }
-                    }
+                uiState.message?.let {
+                    Text(
+                        it,
+                        style = MaterialTheme.typography.titleLarge,
+                        modifier = Modifier.align(Alignment.TopCenter).padding(top = 6.dp).papier(graine = 2).padding(horizontal = 12.dp, vertical = 4.dp)
+                    )
                 }
             }
         }

@@ -46,6 +46,7 @@ import com.ptilou.app.core.ui.components.ecranBas
 import com.ptilou.app.core.ui.components.toucheExterne
 import com.ptilou.app.core.ui.theme.PtilouColline
 import com.ptilou.app.domain.generator.decomposerEuros
+import com.ptilou.app.domain.model.CompetenceCalcul
 
 @Composable
 fun CalculExerciceScreen(
@@ -57,6 +58,7 @@ fun CalculExerciceScreen(
     val pieces by viewModel.pieces.collectAsState()
     val exercice = uiState.exercice
     val enPose = exercice.operandeA != null && exercice.operandeB != null && exercice.operateur != null
+    val aTrou = exercice.competence == CompetenceCalcul.ADDITIONS_A_TROU && "= " in exercice.enonce
     val colonnes = if (enPose) {
         maxOf(exercice.operandeA!!, exercice.operandeB!!, exercice.reponseAttendue).toString().length
     } else 0
@@ -87,7 +89,7 @@ fun CalculExerciceScreen(
     // La feuille suit l'argent posé ou la réponse écrite quand elle dépasse l'écran.
     val defilement = rememberScrollState()
     LaunchedEffect(defilement.maxValue, argentPose, saisie) {
-        if (argentPose.isNotEmpty() || (exercice.argent.isNotEmpty() && saisie.isNotEmpty())) {
+        if (argentPose.isNotEmpty() || (!enPose && saisie.isNotEmpty())) {
             defilement.animateScrollTo(defilement.maxValue)
         }
     }
@@ -102,13 +104,26 @@ fun CalculExerciceScreen(
             FeuilleExercice {
                 if (enPose) {
                     CalculPose(exercice.operandeA!!, exercice.operandeB!!, exercice.operateur!!, colonnes, saisie, !uiState.aRepondu)
+                } else if (aTrou) {
+                    // La case à remplir est dans l'addition, à la place du « ? ».
+                    val (avant, apres) = exercice.enonce.split("?").map { it.trim() }
+                    val style = if (ecranBas()) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.headlineLarge
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        if (avant.isNotEmpty()) Text(avant, style = style)
+                        CaseReponse(saisie, !uiState.aRepondu, graine = 1, Modifier.widthIn(min = 88.dp))
+                        Text(apres, style = style, softWrap = false)
+                    }
                 } else {
+                    if (!ecranBas()) exercice.domino?.let { Domino(it, Modifier.padding(bottom = 8.dp)) }
                     Text(
                         text = exercice.enonce,
                         textAlign = TextAlign.Center,
                         // Les énoncés de problèmes font plusieurs lignes : police de lecture, plus petite.
-                        style = if (exercice.enonce.length > 25) MaterialTheme.typography.bodyLarge
-                        else MaterialTheme.typography.headlineLarge
+                        style = when {
+                            exercice.enonce.length > 25 -> MaterialTheme.typography.bodyLarge
+                            exercice.enonce.length > 14 -> MaterialTheme.typography.headlineMedium
+                            else -> MaterialTheme.typography.headlineLarge
+                        }
                     )
                     if (exercice.aPayer) {
                         Argent(argentPose, Modifier.padding(top = 8.dp))

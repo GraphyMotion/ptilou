@@ -42,7 +42,7 @@ import kotlinx.coroutines.delay
 object PtilouDestinations {
     const val ACCUEIL = "accueil"
     const val JEUX = "jeux"
-    const val MEMORY = "memory"
+    const val MEMORY = "memory/{calculs}"
     const val BULLES = "bulles"
     const val PARENT = "parent"
     const val CALCUL_MENU = "calcul_menu"
@@ -57,6 +57,7 @@ object PtilouDestinations {
     const val PROGRESSION = "progression"
     const val GARDEROBE = "garderobe"
 
+    fun memory(calculs: Boolean) = "memory/$calculs"
     fun calculDifficulte(skillCode: String) = "calcul_difficulte/$skillCode"
     fun calculExercice(skillCode: String, niveau: Int) = "calcul_exercice/$skillCode/$niveau"
     fun lectureExercice(skillCode: String) = "lecture_exercice/$skillCode"
@@ -198,7 +199,7 @@ fun PtilouNavGraph() {
         }
         composable(PtilouDestinations.JEUX) {
             JeuxScreen(
-                onOuvrirMemory = { navController.navigate(PtilouDestinations.MEMORY) },
+                onOuvrirMemory = { calculs -> navController.navigate(PtilouDestinations.memory(calculs)) },
                 onOuvrirBulles = { navController.navigate(PtilouDestinations.BULLES) },
                 onRetourAccueil = retourAccueil,
                 onRetourArriere = retourArriere
@@ -210,7 +211,10 @@ fun PtilouNavGraph() {
         composable(PtilouDestinations.GARDEROBE) {
             GarderobeScreen(onRetourAccueil = retourAccueil, onRetourArriere = retourArriere)
         }
-        composable(PtilouDestinations.MEMORY) {
+        composable(
+            route = PtilouDestinations.MEMORY,
+            arguments = listOf(navArgument("calculs") { type = NavType.BoolType })
+        ) {
             MemoryScreen(onRetourAccueil = retourAccueil, onRetourArriere = retourArriere)
         }
     }

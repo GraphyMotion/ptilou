@@ -14,3 +14,17 @@ object ReglesJeu {
     const val MINUTES_PAR_JOUR = 30
     const val MINUTES_BONUS = 15
 }
+
+// [cle] : clé stable du record enregistré. Au Mémory, moins d'essais = mieux.
+enum class JeuPtilou(val cle: String, val moinsEstMieux: Boolean) {
+    BULLES("bulles", false),
+    MEMORY_CALCULS("memory_calculs", true),
+    MEMORY_IMAGES("memory_images", true);
+
+    fun etoiles(score: Int): Int = when (this) {
+        BULLES -> listOf(8, 16, 25).count { score >= it }
+        else -> 1 + listOf(16, 22).count { score <= it }
+    }
+}
+
+data class ResultatJeu(val score: Int, val etoiles: Int, val record: Int, val nouveauRecord: Boolean)

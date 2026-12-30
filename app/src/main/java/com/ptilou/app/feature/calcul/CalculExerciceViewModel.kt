@@ -73,6 +73,8 @@ class CalculExerciceViewModel @Inject constructor(
                 .replace(" - ", " moins ")
                 .replace(" + ", " plus ")
                 .replace("= ?", "égale combien ?")
+                .replace("? ", "combien ")
+                .replace(" = ", " égale ")
         )
     }
 

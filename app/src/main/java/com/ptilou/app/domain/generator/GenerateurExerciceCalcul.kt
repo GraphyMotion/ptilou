@@ -32,6 +32,8 @@ object GenerateurExerciceCalcul {
         CompetenceCalcul.NOMBRE_AVANT_APRES -> nombreAvantApres(palier)
         CompetenceCalcul.DECOMPOSITION_NOMBRES -> decompositionNombres(palier)
         CompetenceCalcul.MONNAIE -> monnaie(palier)
+        CompetenceCalcul.DOUBLES_MOITIES -> doubleOuMoitie(palier)
+        CompetenceCalcul.ADDITIONS_A_TROU -> additionATrou(palier)
     }
 
     // Numération : jusqu'à 100 (Facile/Moyen), jusqu'à 1000 (Difficile), conforme aux
@@ -185,6 +187,54 @@ object GenerateurExerciceCalcul {
             reponse = a + b
         }
         return ExerciceCalcul(CompetenceCalcul.PROBLEMES_UNE_ETAPE, modele.texte.format(a, b), reponse)
+    }
+
+    private val histoiresDoubles = listOf(
+        "Zoé a %d billes. Sami en a le double. Combien Sami a-t-il de billes ?",
+        "Un crabe marche %d pas, puis encore autant. Combien de pas a-t-il faits ?",
+        "Ptilou attrape %d lucioles. Sa sœur en attrape deux fois plus. Combien en a-t-elle ?"
+    )
+    private val histoiresMoities = listOf(
+        "Deux pirates partagent %d pièces d'or en parts égales. Combien chacun en a-t-il ?",
+        "Une corde mesure %d mètres. On la coupe au milieu. Combien mesure chaque morceau ?",
+        "Il y a %d élèves. La moitié joue au foot. Combien d'élèves jouent au foot ?"
+    )
+
+    private fun doubleOuMoitie(palier: Int): ExerciceCalcul {
+        val n = when (palier) {
+            0 -> Random.nextInt(2, 11)
+            1 -> if (Random.nextInt(3) == 0) Random.nextInt(2, 6) * 10 else Random.nextInt(6, 21)
+            else -> if (Random.nextInt(3) == 0) Random.nextInt(2, 11) * 50 else Random.nextInt(15, 51)
+        }
+        val histoire = Random.nextInt(3) == 0
+        return if (Random.nextBoolean()) {
+            val texte = if (histoire) histoiresDoubles.random().format(n) else "Le double de $n ?"
+            ExerciceCalcul(CompetenceCalcul.DOUBLES_MOITIES, texte, n * 2, domino = n.takeIf { palier == 0 && !histoire })
+        } else {
+            val texte = if (histoire) histoiresMoities.random().format(n * 2) else "La moitié de ${n * 2} ?"
+            ExerciceCalcul(CompetenceCalcul.DOUBLES_MOITIES, texte, n)
+        }
+    }
+
+    private val histoiresTrous = listOf(
+        "Le chapeau de magicien coûte %2\$d pièces. Tu en as %1\$d. Combien t'en manque-t-il ?",
+        "Il faut %2\$d points pour gagner. Tu en as déjà %1\$d. Combien t'en faut-il encore ?",
+        "La fusée a %2\$d places. %1\$d astronautes sont montés. Combien de places reste-t-il ?"
+    )
+
+    private fun additionATrou(palier: Int): ExerciceCalcul {
+        val total = when (palier) {
+            0 -> Random.nextInt(6, 21)
+            1 -> if (Random.nextBoolean()) Random.nextInt(2, 6) * 10 else Random.nextInt(20, 51)
+            else -> if (Random.nextBoolean()) 100 else Random.nextInt(50, 101)
+        }
+        val connu = Random.nextInt(2, total - 1)
+        val texte = when (Random.nextInt(4)) {
+            0 -> histoiresTrous.random().format(connu, total)
+            1 -> "? + $connu = $total"
+            else -> "$connu + ? = $total"
+        }
+        return ExerciceCalcul(CompetenceCalcul.ADDITIONS_A_TROU, texte, total - connu)
     }
 
     private val articles = listOf("Un ballon", "Un livre", "Une trousse", "Une toupie", "Un puzzle", "Une peluche", "Un jeu")

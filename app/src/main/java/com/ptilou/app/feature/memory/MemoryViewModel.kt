@@ -1,9 +1,14 @@
 package com.ptilou.app.feature.memory
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.ptilou.app.core.audio.SoundEffects
+import com.ptilou.app.data.local.PtilouPreferences
 import com.ptilou.app.data.repository.GamificationRepository
+import com.ptilou.app.domain.JeuPtilou
+import com.ptilou.app.domain.ResultatJeu
+import com.ptilou.app.domain.generator.pairesCalcul
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -18,16 +23,21 @@ import javax.inject.Inject
 data class MemoryUiState(
     val cartes: List<CarteMemory> = emptyList(),
     val pairesTrouvees: Int = 0,
+    val essais: Int = 0,
     val jeuTermine: Boolean = false,
+    val resultat: ResultatJeu? = null,
     val enAttenteVerification: Boolean = false
 )
 
-// Pur jeu de détente débloqué par les points du jour : pas de pièces à gagner ici,
-// le jeu EST la récompense.
+// Débloqué par les points du jour. Moins d'essais = plus d'étoiles.
 @HiltViewModel
 class MemoryViewModel @Inject constructor(
-    private val gamification: GamificationRepository
+    savedStateHandle: SavedStateHandle,
+    private val gamification: GamificationRepository,
+    private val preferences: PtilouPreferences
 ) : ViewModel() {
+
+    val jeu = if (checkNotNull(savedStateHandle["calculs"])) JeuPtilou.MEMORY_CALCULS else JeuPtilou.MEMORY_IMAGES
 
     private val _uiState = MutableStateFlow(MemoryUiState(cartes = nouvellesCartes()))
     val uiState: StateFlow<MemoryUiState> = _uiState.asStateFlow()
@@ -55,7 +65,7 @@ class MemoryViewModel @Inject constructor(
         }
 
         val (premiere, seconde) = retournees
-        if (premiere.symbole == seconde.symbole) {
+        if (premiere.paire == seconde.paire) {
             val cartesTrouvees = cartesApresRetournement.map {
                 if (it.id == premiere.id || it.id == seconde.id) it.copy(trouvee = true) else it
             }
@@ -65,14 +75,20 @@ class MemoryViewModel @Inject constructor(
                 it.copy(
                     cartes = cartesTrouvees,
                     pairesTrouvees = pairesTrouvees,
+                    essais = it.essais + 1,
                     jeuTermine = pairesTrouvees == cartesTrouvees.size / 2
                 )
             }
             if (pairesTrouvees == cartesTrouvees.size / 2) {
                 SoundEffects.jouerRecompense()
+                viewModelScope.launch {
+                    val resultat = preferences.terminerPartie(jeu, etat.essais + 1)
+                    delay(800) // le temps de voir la dernière paire
+                    _uiState.update { it.copy(resultat = resultat) }
+                }
             }
         } else {
-            _uiState.update { it.copy(cartes = cartesApresRetournement, enAttenteVerification = true) }
+            _uiState.update { it.copy(cartes = cartesApresRetournement, essais = it.essais + 1, enAttenteVerification = true) }
             viewModelScope.launch {
                 delay(900)
                 _uiState.update { actuel ->
@@ -94,7 +110,12 @@ class MemoryViewModel @Inject constructor(
     }
 
     private fun nouvellesCartes(): List<CarteMemory> {
-        val symboles = listOf("🐶", "🐱", "🐰", "🦁", "🍎", "🍓", "🚀", "⚽")
-        return (symboles + symboles).shuffled().mapIndexed { index, symbole -> CarteMemory(index, symbole) }
+        val paires = if (jeu == JeuPtilou.MEMORY_CALCULS) {
+            pairesCalcul().map { (calcul, resultat) -> calcul to "$resultat" }
+        } else {
+            listOf("🐶", "🐱", "🐰", "🦁", "🍎", "🍓", "🚀", "⚽").map { it to it }
+        }
+        return paires.flatMapIndexed { i, (a, b) -> listOf(a to i, b to i) }.shuffled()
+            .mapIndexed { id, (symbole, paire) -> CarteMemory(id, symbole, paire) }
     }
 }

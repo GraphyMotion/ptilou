@@ -1,6 +1,7 @@
 package com.ptilou.app.domain.generator
 
 import com.ptilou.app.data.repository.serieEnCours
+import com.ptilou.app.domain.JeuPtilou
 import com.ptilou.app.domain.model.CompetenceCalcul
 import com.ptilou.app.domain.model.CompetenceDecouverte
 import com.ptilou.app.domain.model.CompetenceEcriture
@@ -55,6 +56,44 @@ class BanquesTest {
             List(200) { GenerateurExerciceCalcul.genererPour(c, palier) }
                 .windowed(7).forEach { assertEquals("$it", 7, it.toSet().size) }
         }
+    }
+
+    @Test
+    fun additionsATrouEtDoublesJustes() {
+        for (palier in 0..2) repeat(2000) {
+            val trou = GenerateurExerciceCalcul.genererPour(CompetenceCalcul.ADDITIONS_A_TROU, palier)
+            assertTrue("$trou", trou.reponseAttendue > 0)
+            Regex("(.+) \\+ (.+) = (\\d+)").matchEntire(trou.enonce.replace("?", "${trou.reponseAttendue}"))?.let {
+                val (a, b, total) = it.destructured
+                assertEquals("$trou", total.toInt(), a.toInt() + b.toInt())
+            }
+            val d = GenerateurExerciceCalcul.genererPour(CompetenceCalcul.DOUBLES_MOITIES, palier)
+            val n = Regex("\\d+").find(d.enonce)!!.value.toInt()
+            assertTrue("$d", d.reponseAttendue == n * 2 || d.reponseAttendue * 2 == n)
+        }
+    }
+
+    @Test
+    fun jeuxDeCalculJustes() {
+        fun valeur(t: String) = Regex("(\\d+)([+×-])(\\d+)").matchEntire(t)!!.destructured.let { (a, op, b) ->
+            when (op) { "+" -> a.toInt() + b.toInt(); "-" -> a.toInt() - b.toInt(); else -> a.toInt() * b.toInt() }
+        }
+        repeat(500) {
+            val paires = pairesCalcul()
+            assertEquals(8, paires.map { it.second }.toSet().size)
+            paires.forEach { (calcul, resultat) -> assertEquals(calcul, resultat, valeur(calcul)) }
+            for (c in consignesBulles()) for (bonne in listOf(true, false)) {
+                val (texte, v) = c.bulle(bonne)
+                assertEquals("${c.texte} : $texte", bonne, c.juste(v))
+                assertEquals(texte, v, if ("+" in texte) valeur(texte) else texte.toInt())
+            }
+        }
+    }
+
+    @Test
+    fun etoilesDesJeux() {
+        assertEquals(listOf(0, 1, 2, 3), listOf(7, 8, 24, 25).map(JeuPtilou.BULLES::etoiles))
+        assertEquals(listOf(3, 2, 1), listOf(16, 22, 23).map(JeuPtilou.MEMORY_CALCULS::etoiles))
     }
 
     @Test
